@@ -93,7 +93,7 @@ void main() {
   }
 
   group('Language Synchronization Across Screens', () {
-    testWidgets('HomeScreen category title and language chip immediately reflect language swaps', (tester) async {
+    testWidgets('HomeScreen category title and language indicators immediately reflect language swaps', (tester) async {
       final controller = LanguageSettingsController();
       await controller.load();
       // Default: native = 'en' ("Greetings"), target = 'es' ("Spanish")
@@ -103,25 +103,28 @@ void main() {
 
       // Check English category title in the compact grid
       expect(find.text('Greetings'), findsOneWidget);
-      // LanguagePairChip shows native and target language names
-      expect(find.text('English'), findsOneWidget);
-      expect(find.text('Spanish'), findsOneWidget);
+      // Greeting card and search hint reflect target and native languages
+      expect(find.text('Continue Spanish!'), findsOneWidget);
+      expect(find.text('Search in Spanish or English...'), findsOneWidget);
 
       // Change native language to Spanish ('es') and target to English ('en')
       await controller.setLanguagePair(nativeCode: 'es', targetCode: 'en');
       await tester.pumpAndSettle();
 
-      // Category title should update immediately to "Saludos" without navigating away
+      // Category title and language indicators should update immediately without navigating away
       expect(find.text('Saludos'), findsOneWidget);
       expect(find.text('Greetings'), findsNothing);
+      expect(find.text('Continue English!'), findsOneWidget);
+      expect(find.text('Search in English or Spanish...'), findsOneWidget);
 
       // Change native language to Filipino ('fil')
       await controller.setNativeLanguage('fil');
       await tester.pumpAndSettle();
 
-      // Category title should update immediately to "Mga Pagbati"
+      // Category title and search hint should update immediately to Filipino
       expect(find.text('Mga Pagbati'), findsOneWidget);
       expect(find.text('Saludos'), findsNothing);
+      expect(find.text('Search in English or Filipino...'), findsOneWidget);
     });
 
     testWidgets('CategoriesScreen updates category titles when native language changes', (tester) async {

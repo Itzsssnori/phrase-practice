@@ -31,8 +31,6 @@ class _CategoryCardState extends State<CategoryCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final tintIndex = widget.colorIndex ?? AppColors.categoryIdToIndex(widget.category.id);
-    final tint = AppColors.getCategoryTint(tintIndex, isDark);
 
     // Read native language dynamically from settings scope so card title updates immediately
     final settings = AppSettingsScope.maybeOf(context);
@@ -52,12 +50,23 @@ class _CategoryCardState extends State<CategoryCard> {
         curve: Curves.easeInOut,
         child: Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                theme.colorScheme.primaryContainer
+                    .withValues(alpha: isDark ? 0.28 : 0.35),
+                theme.colorScheme.surface,
+              ],
+              stops: const [0.0, 0.7],
+            ),
             border: Border.all(
-              color: theme.dividerColor,
+              color: theme.colorScheme.primary
+                  .withValues(alpha: isDark ? 0.22 : 0.14),
               width: 1,
             ),
+            boxShadow: AppColors.cardShadow(isDark),
           ),
           child: Material(
             color: Colors.transparent,
@@ -67,63 +76,110 @@ class _CategoryCardState extends State<CategoryCard> {
                 setState(() => _isPressed = highlighted);
               },
               borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+              hoverColor: theme.colorScheme.primaryContainer
+                  .withValues(alpha: isDark ? 0.20 : 0.35),
+              highlightColor: theme.colorScheme.primaryContainer
+                  .withValues(alpha: isDark ? 0.30 : 0.50),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Responsive icon and count header (Wrap prevents overflow on narrow widths/large text)
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: tint.background,
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
-                          ),
-                          child: Icon(
-                            widget.category.icon,
-                            color: tint.foreground,
-                            size: AppSpacing.iconMd,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
-                          ),
-                          child: Text(
-                            progressText,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: theme.colorScheme.onSurfaceVariant,
+                    // Full-width Wrap pushes the progress pill to the right while preventing overflow
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (widget.learnedCount != null &&
+                                    widget.category.phraseCount > 0)
+                                  SizedBox(
+                                    width: 46,
+                                    height: 46,
+                                    child: CircularProgressIndicator(
+                                      value: (widget.learnedCount! /
+                                              widget.category.phraseCount)
+                                          .clamp(0.0, 1.0),
+                                      strokeWidth: 2.5,
+                                      backgroundColor: theme.colorScheme.primary
+                                          .withValues(alpha: 0.14),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primaryContainer,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    widget.category.icon,
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                    size: AppSpacing.iconSm,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer
+                                  .withValues(alpha: isDark ? 0.45 : 0.75),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              progressText,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Category Title in native language
-                    Text(
-                      categoryTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface,
-                        height: 1.3,
-                      ),
-                      softWrap: true,
+                    // Category Title in native language + subtle chevron
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            categoryTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.onSurface,
+                              height: 1.3,
+                            ),
+                            softWrap: true,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: theme.colorScheme.primary
+                              .withValues(alpha: 0.65),
+                        ),
+                      ],
                     ),
 
                     if (widget.category.description.isNotEmpty) ...[

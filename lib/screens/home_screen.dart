@@ -16,8 +16,6 @@ import '../widgets/app_search_bar.dart';
 import '../widgets/app_settings_scope.dart';
 import '../widgets/app_auth_scope.dart';
 import '../widgets/app_user_phrase_scope.dart';
-import '../widgets/language_chip.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
 import '../widgets/localized_phrase_text.dart';
 import '../widgets/phrase_card.dart';
 import '../widgets/require_sign_in.dart';
@@ -189,6 +187,17 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
+    final rawDisplayName = auth?.displayName?.trim();
+    final emailPrefix = isSignedIn && auth.email != null
+        ? auth.email!.split('@').first.trim()
+        : null;
+    final displayName = (rawDisplayName != null && rawDisplayName.isNotEmpty)
+        ? rawDisplayName
+        : emailPrefix;
+    final greeting = (displayName != null && displayName.isNotEmpty)
+        ? 'Hello $displayName,'
+        : 'Ready to practice,';
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(
@@ -198,11 +207,115 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Language Pair Chip (I speak -> I'm learning)
-          LanguagePairChip(
-            nativeLanguage: nativeLang,
-            targetLanguage: targetLang,
-            onTap: () => LanguagePickerBottomSheet.showPairPicker(context),
+          // 1. Atmospheric Iris-Lavender Greeting Card
+          Container(
+            width: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? const [
+                        AppColors.darkHeroGradientStart,
+                        AppColors.darkHeroGradientMid,
+                        AppColors.darkHeroGradientEnd,
+                      ]
+                    : const [
+                        AppColors.ctaGradientEnd,
+                        AppColors.heroGradientStart,
+                        AppColors.heroGradientMid,
+                      ],
+              ),
+              boxShadow: AppColors.cardShadow(isDark),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -28,
+                  right: -20,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.14),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -36,
+                  right: 48,
+                  child: Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.10),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              greeting,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.90),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Continue ${targetLang.name}!',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.6,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'Build your confidence one phrase at a time.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.20),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.28),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.waving_hand_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
 
@@ -286,14 +399,28 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        SizedBox(
+        Container(
           width: double.infinity,
-          child: Material(
-            color: theme.colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-              side: BorderSide(color: theme.dividerColor),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                theme.colorScheme.primaryContainer
+                    .withValues(alpha: isDark ? 0.35 : 0.42),
+                theme.colorScheme.surface,
+              ],
+              stops: const [0.0, 0.55],
             ),
+            border: Border.all(
+              color: theme.dividerColor.withValues(alpha: 0.65),
+              width: 1,
+            ),
+            boxShadow: AppColors.cardShadow(isDark),
+          ),
+          child: Material(
+            color: Colors.transparent,
             child: InkWell(
               onTap: () => context.push(
                 '/phrase-study/${phrase.id}?category=${phrase.categoryId}',
@@ -817,6 +944,9 @@ class _HomeScreenState extends State<HomeScreen> {
               // Single column on extreme text scales to prevent overflow
               final crossAxisCount = textScale >= 1.5 ? 1 : (constraints.maxWidth > 600 ? 3 : 2);
               final spacing = AppSpacing.md;
+              final tileHeight = crossAxisCount == 1
+                  ? 112.0 * textScale.clamp(1.0, 2.0)
+                  : 140.0 * textScale.clamp(1.0, 1.5);
 
               return GridView.builder(
                 shrinkWrap: true,
@@ -825,7 +955,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisCount: crossAxisCount,
                   crossAxisSpacing: spacing,
                   mainAxisSpacing: spacing,
-                  childAspectRatio: crossAxisCount == 1 ? 3.5 : 1.15,
+                  mainAxisExtent: tileHeight,
                 ),
                 itemCount: homeCategories.length,
                 itemBuilder: (context, index) {
@@ -949,7 +1079,6 @@ class _CompactCategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tint = AppColors.getCategoryTint(colorIndex, isDark);
     final settings = AppSettingsScope.maybeOf(context);
     final effectiveNativeCode = settings?.nativeLanguageCode ?? nativeCode;
     final title = category.nameFor(effectiveNativeCode);
@@ -961,53 +1090,74 @@ class _CompactCategoryTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$title, $progressText',
-      child: Material(
-        color: theme.colorScheme.surface,
-        shape: RoundedRectangleBorder(
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          side: BorderSide(color: theme.dividerColor),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.colorScheme.primaryContainer
+                  .withValues(alpha: isDark ? 0.28 : 0.35),
+              theme.colorScheme.surface,
+            ],
+            stops: const [0.0, 0.7],
+          ),
+          border: Border.all(
+            color: theme.colorScheme.primary
+                .withValues(alpha: isDark ? 0.22 : 0.14),
+            width: 1,
+          ),
+          boxShadow: AppColors.cardShadow(isDark),
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: tint.background,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+            hoverColor: theme.colorScheme.primaryContainer
+                .withValues(alpha: isDark ? 0.20 : 0.35),
+            highlightColor: theme.colorScheme.primaryContainer
+                .withValues(alpha: isDark ? 0.30 : 0.50),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+                    ),
+                    child: Icon(
+                      category.icon,
+                      color: theme.colorScheme.onPrimaryContainer,
+                      size: AppSpacing.iconMd,
+                    ),
                   ),
-                  child: Icon(
-                    category.icon,
-                    color: tint.foreground,
-                    size: AppSpacing.iconMd,
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    title,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  title,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    progressText,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  progressText,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

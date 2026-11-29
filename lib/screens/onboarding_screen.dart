@@ -7,13 +7,15 @@ import '../theme/app_spacing.dart';
 import '../widgets/app_loading_indicator.dart';
 import '../widgets/app_primary_button.dart';
 import '../widgets/app_settings_scope.dart';
-import '../widgets/language_chip.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
+import '../widgets/stretch_language_box.dart';
 
 /// Onboarding screen allowing language selection before entering the app.
 ///
-/// Fully scrollable to prevent any RenderFlex overflow across all screen sizes
-/// (320px to 1280px) and extreme text scale factors (up to 2.0x).
+/// Uses a horizontal stretch-gallery box strip for each language role
+/// (inspired by interactive dock/stretch galleries: active boxes expand
+/// along their midline while neighbors gently compress and dim).
+/// Fully scrollable across all screen sizes (320px to 1280px) and extreme
+/// text scale factors (up to 2.0x).
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -22,6 +24,13 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const List<Language> _fallbackLanguages = [
+    Language(code: 'en', name: 'English', nativeName: 'English'),
+    Language(code: 'es', name: 'Spanish', nativeName: 'Español'),
+    Language(code: 'fil', name: 'Filipino', nativeName: 'Filipino'),
+    Language(code: 'fr', name: 'French', nativeName: 'Français'),
+  ];
+
   List<Language> _availableLanguages = [];
   bool _isLoading = true;
 
@@ -43,40 +52,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  List<Language> get _displayLanguages {
+    final active = _availableLanguages.where((l) => l.isActive).toList()
+      ..sort((a, b) => a.effectiveSortOrder.compareTo(b.effectiveSortOrder));
+    if (active.isNotEmpty) return active;
+    if (_availableLanguages.isNotEmpty) return _availableLanguages;
+    return _fallbackLanguages;
+  }
+
   Language _findLang(String code, String fallbackCode) {
-    return _availableLanguages.firstWhere(
+    final languages = _displayLanguages;
+    return languages.firstWhere(
       (l) => l.code == code,
-      orElse: () => _availableLanguages.firstWhere(
+      orElse: () => languages.firstWhere(
         (l) => l.code == fallbackCode,
         orElse: () => Language(code: code, name: code, nativeName: code),
       ),
     );
   }
 
-  void _selectNativeLanguage(Language currentNative) async {
-    final selected = await LanguagePickerBottomSheet.show(
-      context,
-      selectedLanguage: currentNative,
-      title: 'I speak (Native Language)',
-      availableLanguages: _availableLanguages,
-    );
-    if (selected != null && mounted) {
-      final settings = AppSettingsScope.of(context);
-      await settings.setNativeLanguage(selected.code);
-    }
+  Future<void> _selectNativeLanguage(Language selected) async {
+    final settings = AppSettingsScope.of(context);
+    await settings.setNativeLanguage(selected.code);
   }
 
-  void _selectTargetLanguage(Language currentTarget) async {
-    final selected = await LanguagePickerBottomSheet.show(
-      context,
-      selectedLanguage: currentTarget,
-      title: "I'm learning (Target Language)",
-      availableLanguages: _availableLanguages,
-    );
-    if (selected != null && mounted) {
-      final settings = AppSettingsScope.of(context);
-      await settings.setTargetLanguage(selected.code);
-    }
+  Future<void> _selectTargetLanguage(Language selected) async {
+    final settings = AppSettingsScope.of(context);
+    await settings.setTargetLanguage(selected.code);
   }
 
   Future<void> _completeOnboarding() async {
@@ -93,6 +95,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final settings = AppSettingsScope.of(context);
 
+    final languages = _displayLanguages;
     final nativeLang = _findLang(settings.nativeLanguageCode, 'en');
     final targetLang = _findLang(settings.targetLanguageCode, 'es');
 
@@ -110,84 +113,79 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       horizontal: AppSpacing.xl,
                       vertical: AppSpacing.lg,
                     ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight - (AppSpacing.lg * 2),
-                      ),
-                      child: IntrinsicHeight(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: 640,
+                          minHeight: constraints.maxHeight - (AppSpacing.lg * 2),
+                        ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Personalize Your Reading',
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isDark ? AppColors.darkText : AppColors.lightText,
-                              ),
-                              softWrap: true,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              'Phrase Practice emphasizes immersive sentence exposure and crystal-clear translations.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                                height: 1.45,
-                              ),
-                              softWrap: true,
-                            ),
-                            const SizedBox(height: AppSpacing.xl),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Personalize Your Reading',
+                                  style: theme.textTheme.headlineMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? AppColors.darkText : AppColors.lightText,
+                                  ),
+                                  softWrap: true,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  'Phrase Practice emphasizes immersive sentence exposure and crystal-clear translations.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                    height: 1.45,
+                                  ),
+                                  softWrap: true,
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
 
-                            // Setting 1: "I speak"
-                            Text(
-                              'I speak',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isDark ? AppColors.darkText : AppColors.lightText,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            LanguageChip(
-                              language: nativeLang,
-                              isSelected: true,
-                              roleLabel: 'I speak',
-                              onTap: () => _selectNativeLanguage(nativeLang),
-                              semanticsLabel: 'I speak ${nativeLang.name}. Tap to change.',
-                            ),
+                                // Stretch Gallery Box 1: "I speak"
+                                StretchLanguageBox(
+                                  title: 'I speak',
+                                  subtitle: 'Your native language',
+                                  languages: languages,
+                                  selectedLanguage: nativeLang,
+                                  onSelect: _selectNativeLanguage,
+                                ),
 
-                            const SizedBox(height: AppSpacing.xl),
+                                const SizedBox(height: AppSpacing.lg),
 
-                            // Setting 2: "I'm learning"
-                            Text(
-                              "I'm learning",
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isDark ? AppColors.darkText : AppColors.lightText,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            LanguageChip(
-                              language: targetLang,
-                              isSelected: true,
-                              roleLabel: "I'm learning",
-                              onTap: () => _selectTargetLanguage(targetLang),
-                              semanticsLabel: "I'm learning ${targetLang.name}. Tap to change.",
+                                // Stretch Gallery Box 2: "I'm learning"
+                                StretchLanguageBox(
+                                  title: "I'm learning",
+                                  subtitle: 'Language you want to practice',
+                                  languages: languages,
+                                  selectedLanguage: targetLang,
+                                  onSelect: _selectTargetLanguage,
+                                ),
+                              ],
                             ),
 
-                            const Spacer(),
-                            const SizedBox(height: AppSpacing.xl),
-
-                            AppPrimaryButton(
-                              label: 'Start Practicing',
-                              icon: Icons.arrow_forward_rounded,
-                              onPressed: _completeOnboarding,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-
-                            Center(
-                              child: TextButton(
-                                onPressed: () => context.push('/login'),
-                                child: const Text('Already have an account? Sign in'),
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const SizedBox(height: AppSpacing.xl),
+                                AppPrimaryButton(
+                                  label: 'Start Practicing',
+                                  icon: Icons.arrow_forward_rounded,
+                                  onPressed: _completeOnboarding,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: () => context.push('/login'),
+                                    child: const Text('Already have an account? Sign in'),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

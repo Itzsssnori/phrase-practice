@@ -14,7 +14,6 @@ import '../widgets/app_loading_indicator.dart';
 import '../widgets/app_primary_button.dart';
 import '../widgets/app_quiz_scope.dart';
 import '../widgets/app_settings_scope.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
 
 /// Quiz setup configuration screen (Quiz tab root).
 class QuizSetupScreen extends StatefulWidget {
@@ -30,6 +29,7 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
   final _browseService = BrowseDataService.instance;
   late final QuizAttemptRepository _attemptRepo;
 
+  int _currentStep = 0;
   int _selectedCount = 5;
   String _selectedCategory = 'all';
   QuizDirection _selectedDirection = QuizDirection.nativeToTarget;
@@ -206,183 +206,302 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Recall Practice',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
+              // Atmospheric Iris-Lavender Quiz Hero Card
+              Container(
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? const [
+                            AppColors.darkHeroGradientStart,
+                            AppColors.darkHeroGradientMid,
+                            AppColors.darkHeroGradientEnd,
+                          ]
+                        : const [
+                            AppColors.ctaGradientEnd,
+                            AppColors.heroGradientStart,
+                            AppColors.heroGradientMid,
+                          ],
+                  ),
+                  boxShadow: AppColors.cardShadow(isDark),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Short, thoughtful recall drills designed to cement phrase meaning without gamified stress.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: -28,
+                      right: -20,
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.14),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: -36,
+                      right: 48,
+                      child: Container(
+                        width: 88,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.10),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Recall Practice',
+                                  style: theme.textTheme.headlineMedium?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.6,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  'Short, thoughtful recall drills designed to cement phrase meaning without gamified stress.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.86),
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.20),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.28),
+                                width: 1,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.quiz_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              // Active Language Pair Selector Chip
-              InkWell(
-                onTap: () => LanguagePickerBottomSheet.showPairPicker(context),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkPrimaryContainer : AppColors.lightPrimaryContainer,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
-                    border: Border.all(
-                      color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.swap_horiz_rounded,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        '${nativeCode.toUpperCase()}  →  ${targetCode.toUpperCase()}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
-                          letterSpacing: 0.5,
+              // Step-by-Step Quiz Configuration Card
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: _cardDecoration(theme, isDark),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Step header + 3-segment progress bar
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Step ${_currentStep + 1} of 3',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Icon(
-                        Icons.arrow_drop_down_rounded,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-
-              // Question count selection (5, 10, 20)
-              Text(
-                'Questions',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [5, 10, 20].map((count) {
-                  final isSelected = _selectedCount == count;
-                  return ChoiceChip(
-                    label: Text('$count questions'),
-                    selected: isSelected,
-                    onSelected: (val) {
-                      if (val) setState(() => _selectedCount = count);
-                    },
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-
-              // Topic selection
-              Text(
-                'Topic Focus',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCategory,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
-                  ),
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: 'all',
-                    child: Text('All Topics (Mixed)', overflow: TextOverflow.ellipsis),
-                  ),
-                  ..._categories.map(
-                    (cat) => DropdownMenuItem(
-                      value: cat.id,
-                      child: Text(cat.title, overflow: TextOverflow.ellipsis),
+                        const SizedBox(width: AppSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            _stepTitle(_currentStep),
+                            textAlign: TextAlign.end,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-                onChanged: (val) {
-                  if (val != null) setState(() => _selectedCategory = val);
-                },
-              ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: List.generate(3, (index) {
+                        final isCompletedOrActive = index <= _currentStep;
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: index < 2 ? AppSpacing.xs : 0,
+                            ),
+                            child: Semantics(
+                              button: true,
+                              label: 'Step ${index + 1}: ${_stepTitle(index)}',
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: () => setState(() => _currentStep = index),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 4),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      color: isCompletedOrActive
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.primary.withValues(
+                                              alpha: isDark ? 0.20 : 0.14,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
 
-              const SizedBox(height: AppSpacing.xl),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                      child: Divider(
+                        height: 1,
+                        color: theme.dividerColor.withValues(alpha: 0.65),
+                      ),
+                    ),
 
-              // Drill Direction Selection
-              Text(
-                'Drill Direction',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
+                    // Active Step Body
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: KeyedSubtree(
+                        key: ValueKey<int>(_currentStep),
+                        child: _buildStepBody(theme, isDark),
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Summary of current selections
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        _buildSummaryChip(
+                          theme,
+                          isDark,
+                          label: '$_selectedCount Qs',
+                          isActive: _currentStep == 0,
+                          onTap: () => setState(() => _currentStep = 0),
+                        ),
+                        _buildSummaryChip(
+                          theme,
+                          isDark,
+                          label: _resolveCategoryTitle(_selectedCategory),
+                          isActive: _currentStep == 1,
+                          onTap: () => setState(() => _currentStep = 1),
+                        ),
+                        _buildSummaryChip(
+                          theme,
+                          isDark,
+                          label: _directionLabel(_selectedDirection),
+                          isActive: _currentStep == 2,
+                          onTap: () => setState(() => _currentStep = 2),
+                        ),
+                      ],
+                    ),
+
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                      child: Divider(
+                        height: 1,
+                        color: theme.dividerColor.withValues(alpha: 0.65),
+                      ),
+                    ),
+
+                    // Step Navigation Buttons
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (_currentStep > 0)
+                          Flexible(
+                            child: OutlinedButton.icon(
+                              onPressed: () => setState(() => _currentStep--),
+                              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                              label: const Text('Back'),
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        if (_currentStep < 2)
+                          Flexible(
+                            child: FilledButton.icon(
+                              onPressed: () => setState(() => _currentStep++),
+                              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                              label: const Text('Next'),
+                            ),
+                          )
+                        else
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 18,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Flexible(
+                                  child: Text(
+                                    'Ready to start',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Native to Target'),
-                    selected: _selectedDirection == QuizDirection.nativeToTarget,
-                    onSelected: (val) {
-                      if (val) setState(() => _selectedDirection = QuizDirection.nativeToTarget);
-                    },
-                  ),
-                  ChoiceChip(
-                    label: const Text('Target to Native'),
-                    selected: _selectedDirection == QuizDirection.targetToNative,
-                    onSelected: (val) {
-                      if (val) setState(() => _selectedDirection = QuizDirection.targetToNative);
-                    },
-                  ),
-                  ChoiceChip(
-                    label: const Text('Mixed'),
-                    selected: _selectedDirection == QuizDirection.mixed,
-                    onSelected: (val) {
-                      if (val) setState(() => _selectedDirection = QuizDirection.mixed);
-                    },
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
 
               // Format Info Card
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                    width: 1,
-                  ),
-                ),
+                decoration: _cardDecoration(theme, isDark),
                 child: Row(
                   children: [
                     Container(
@@ -580,6 +699,984 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  BoxDecoration _cardDecoration(ThemeData theme, bool isDark) {
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          theme.colorScheme.primaryContainer
+              .withValues(alpha: isDark ? 0.24 : 0.30),
+          theme.colorScheme.surface,
+        ],
+        stops: const [0.0, 0.7],
+      ),
+      border: Border.all(
+        color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.14),
+        width: 1,
+      ),
+      boxShadow: AppColors.cardShadow(isDark),
+    );
+  }
+
+  String _stepTitle(int step) {
+    switch (step) {
+      case 0:
+        return 'Questions';
+      case 1:
+        return 'Topic Focus';
+      default:
+        return 'Drill Direction';
+    }
+  }
+
+  String _directionLabel(QuizDirection direction) {
+    switch (direction) {
+      case QuizDirection.nativeToTarget:
+        return 'Native to Target';
+      case QuizDirection.targetToNative:
+        return 'Target to Native';
+      case QuizDirection.mixed:
+        return 'Mixed';
+    }
+  }
+
+  String _questionCountSubtitle(int count) {
+    switch (count) {
+      case 5:
+        return 'Quick warm-up session';
+      case 10:
+        return 'Balanced practice round';
+      default:
+        return 'Extended deep-focus drill';
+    }
+  }
+
+  String _directionSubtitle(QuizDirection direction) {
+    switch (direction) {
+      case QuizDirection.nativeToTarget:
+        return 'See native phrase, pick target translation';
+      case QuizDirection.targetToNative:
+        return 'See target phrase, pick native meaning';
+      case QuizDirection.mixed:
+        return 'Alternates both directions each round';
+    }
+  }
+
+  Widget _buildDropdownSelectorCard(
+    ThemeData theme,
+    bool isDark, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: theme.colorScheme.primary.withValues(
+                alpha: isDark ? 0.30 : 0.22,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkPrimaryContainer
+                      : AppColors.lightPrimaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? AppColors.darkText : AppColors.lightText,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: theme.colorScheme.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepBody(ThemeData theme, bool isDark) {
+    switch (_currentStep) {
+      case 0:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSectionLabel(
+              theme,
+              icon: Icons.format_list_numbered_rounded,
+              label: 'Questions',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Choose how many questions to practice.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _buildDropdownSelectorCard(
+              theme,
+              isDark,
+              icon: Icons.format_list_numbered_rounded,
+              title: '$_selectedCount questions',
+              subtitle: _questionCountSubtitle(_selectedCount),
+              onTap: () => _showQuestionCountPickerSheet(theme, isDark),
+            ),
+          ],
+        );
+      case 1:
+        final selectedTitle = _selectedCategory == 'all'
+            ? 'All Topics (Mixed)'
+            : _resolveCategoryTitle(_selectedCategory);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSectionLabel(
+              theme,
+              icon: Icons.topic_outlined,
+              label: 'Topic Focus',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Focus on a specific category or mix all topics.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _buildDropdownSelectorCard(
+              theme,
+              isDark,
+              icon: _selectedCategory == 'all'
+                  ? Icons.auto_awesome_rounded
+                  : Icons.folder_outlined,
+              title: selectedTitle,
+              subtitle: _selectedCategory == 'all'
+                  ? 'Mix phrases across ${_categories.length} topics'
+                  : 'Tap to change topic',
+              onTap: () => _showTopicPickerSheet(theme, isDark),
+            ),
+            if (_selectedCategory != 'all') ...[
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _selectedCategory = 'all'),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                  label: const Text('Reset to All Topics'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      default:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSectionLabel(
+              theme,
+              icon: Icons.swap_calls_rounded,
+              label: 'Drill Direction',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Pick the translation direction for each prompt.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _buildDropdownSelectorCard(
+              theme,
+              isDark,
+              icon: Icons.swap_calls_rounded,
+              title: _directionLabel(_selectedDirection),
+              subtitle: _directionSubtitle(_selectedDirection),
+              onTap: () => _showDirectionPickerSheet(theme, isDark),
+            ),
+          ],
+        );
+    }
+  }
+
+  Future<void> _showQuestionCountPickerSheet(ThemeData theme, bool isDark) async {
+    final picked = await _showSimpleOptionPickerSheet<int>(
+      theme,
+      isDark,
+      title: 'Choose Question Count',
+      subtitle: 'Pick how long you want this practice session to be',
+      selectedValue: _selectedCount,
+      options: const [5, 10, 20]
+          .map(
+            (count) => (
+              value: count,
+              title: '$count questions',
+              subtitle: _questionCountSubtitle(count),
+              icon: Icons.format_list_numbered_rounded,
+            ),
+          )
+          .toList(),
+    );
+
+    if (picked != null && mounted) {
+      setState(() => _selectedCount = picked);
+    }
+  }
+
+  Future<void> _showDirectionPickerSheet(ThemeData theme, bool isDark) async {
+    final picked = await _showSimpleOptionPickerSheet<QuizDirection>(
+      theme,
+      isDark,
+      title: 'Choose Drill Direction',
+      subtitle: 'Select how each question prompts you',
+      selectedValue: _selectedDirection,
+      options: QuizDirection.values
+          .map(
+            (dir) => (
+              value: dir,
+              title: _directionLabel(dir),
+              subtitle: _directionSubtitle(dir),
+              icon: Icons.swap_calls_rounded,
+            ),
+          )
+          .toList(),
+    );
+
+    if (picked != null && mounted) {
+      setState(() => _selectedDirection = picked);
+    }
+  }
+
+  Future<T?> _showSimpleOptionPickerSheet<T>(
+    ThemeData theme,
+    bool isDark, {
+    required String title,
+    required String subtitle,
+    required T selectedValue,
+    required List<({T value, String title, String subtitle, IconData icon})> options,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm + 2,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : AppColors.lightBorder,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? AppColors.darkText
+                                      : AppColors.lightText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded, size: 20),
+                          tooltip: 'Close',
+                          style: IconButton.styleFrom(
+                            backgroundColor: theme
+                                .colorScheme.surfaceContainerHighest
+                                .withValues(alpha: isDark ? 0.35 : 0.55),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                height: 1,
+                color: isDark ? AppColors.darkDivider : AppColors.lightDivider,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < options.length; i++) ...[
+                      if (i > 0) const SizedBox(height: AppSpacing.sm),
+                      _buildSheetOptionTile(
+                        theme,
+                        isDark,
+                        icon: options[i].icon,
+                        title: options[i].title,
+                        subtitle: options[i].subtitle,
+                        isSelected: options[i].value == selectedValue,
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(options[i].value),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSheetOptionTile(
+    ThemeData theme,
+    bool isDark, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected
+          ? (isDark
+              ? AppColors.darkPrimaryContainer
+              : AppColors.lightPrimaryContainer)
+          : theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm + 4,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: isSelected
+                      ? theme.colorScheme.primary.withValues(
+                          alpha: isDark ? 0.25 : 0.14,
+                        )
+                      : theme.colorScheme.surfaceContainerHighest.withValues(
+                          alpha: isDark ? 0.40 : 0.60,
+                        ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: isSelected
+                      ? theme.colorScheme.primary
+                      : (isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected
+                            ? theme.colorScheme.primary
+                            : (isDark ? AppColors.darkText : AppColors.lightText),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: theme.colorScheme.primary,
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryChip(
+    ThemeData theme,
+    bool isDark, {
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: isActive
+              ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.12)
+              : theme.colorScheme.surface,
+          border: Border.all(
+            color: isActive
+                ? theme.colorScheme.primary
+                : theme.colorScheme.primary.withValues(alpha: isDark ? 0.22 : 0.16),
+          ),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            color: isActive
+                ? theme.colorScheme.primary
+                : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTopicPickerSheet(ThemeData theme, bool isDark) async {
+    final settings = AppSettingsScope.maybeOf(context);
+    final nativeCode = settings?.nativeLanguageCode ?? 'en';
+    final targetCode = settings?.targetLanguageCode ?? 'es';
+    final searchController = TextEditingController();
+    String query = '';
+
+    // Precompute eligible phrase count per category for helpful badges
+    final totalEligible = QuizGenerator.getEligiblePhrases(
+      _allPhrases,
+      nativeLanguageCode: nativeCode,
+      targetLanguageCode: targetCode,
+      categoryId: 'all',
+    ).length;
+    final categoryCounts = <String, int>{
+      for (final cat in _categories)
+        cat.id: QuizGenerator.getEligiblePhrases(
+          _allPhrases,
+          nativeLanguageCode: nativeCode,
+          targetLanguageCode: targetCode,
+          categoryId: cat.id,
+        ).length,
+    };
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final normalizedQuery = query.trim().toLowerCase();
+            final showAllOption = normalizedQuery.isEmpty ||
+                'all topics (mixed)'.contains(normalizedQuery);
+            final filteredCategories = _categories.where((cat) {
+              if (normalizedQuery.isEmpty) return true;
+              return cat.title.toLowerCase().contains(normalizedQuery);
+            }).toList();
+
+            final entries = <({String id, String title, int count, bool isAll})>[
+              if (showAllOption)
+                (
+                  id: 'all',
+                  title: 'All Topics (Mixed)',
+                  count: totalEligible,
+                  isAll: true,
+                ),
+              ...filteredCategories.map(
+                (c) => (
+                  id: c.id,
+                  title: c.title,
+                  count: categoryCounts[c.id] ?? 0,
+                  isAll: false,
+                ),
+              ),
+            ];
+
+            return DraggableScrollableSheet(
+              initialChildSize: 0.72,
+              minChildSize: 0.45,
+              maxChildSize: 0.92,
+              expand: false,
+              builder: (context, scrollController) {
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).viewInsets.bottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Fixed Header
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg,
+                          AppSpacing.sm + 2,
+                          AppSpacing.lg,
+                          AppSpacing.md,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 40,
+                                height: 4,
+                                margin: const EdgeInsets.only(
+                                  bottom: AppSpacing.md,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.darkBorder
+                                      : AppColors.lightBorder,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Choose Topic Focus',
+                                        style: theme.textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: isDark
+                                              ? AppColors.darkText
+                                              : AppColors.lightText,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Pick a category or mix all topics',
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: isDark
+                                              ? AppColors.darkTextSecondary
+                                              : AppColors.lightTextSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () =>
+                                      Navigator.of(sheetContext).pop(),
+                                  icon: const Icon(Icons.close_rounded, size: 20),
+                                  tooltip: 'Close',
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: theme
+                                        .colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: isDark ? 0.35 : 0.55),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextField(
+                              controller: searchController,
+                              onChanged: (val) =>
+                                  setSheetState(() => query = val),
+                              decoration: InputDecoration(
+                                hintText: 'Search topics...',
+                                prefixIcon:
+                                    const Icon(Icons.search_rounded, size: 20),
+                                suffixIcon: query.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          Icons.clear_rounded,
+                                          size: 18,
+                                        ),
+                                        onPressed: () {
+                                          searchController.clear();
+                                          setSheetState(() => query = '');
+                                        },
+                                      )
+                                    : null,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm + 2,
+                                ),
+                                filled: true,
+                                fillColor: theme
+                                    .colorScheme.surfaceContainerHighest
+                                    .withValues(alpha: isDark ? 0.35 : 0.45),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        color: isDark
+                            ? AppColors.darkDivider
+                            : AppColors.lightDivider,
+                      ),
+                      // Scrollable Topic List
+                      Expanded(
+                        child: entries.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No matching topics',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                controller: scrollController,
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.lg,
+                                  AppSpacing.md,
+                                  AppSpacing.lg,
+                                  AppSpacing.xl,
+                                ),
+                                itemCount: entries.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: AppSpacing.sm),
+                                itemBuilder: (context, index) {
+                                  final item = entries[index];
+                                  final isSelected =
+                                      _selectedCategory == item.id;
+                                  return Material(
+                                    color: isSelected
+                                        ? (isDark
+                                            ? AppColors.darkPrimaryContainer
+                                            : AppColors.lightPrimaryContainer)
+                                        : theme.colorScheme.surface,
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () => Navigator.of(sheetContext)
+                                          .pop(item.id),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.md,
+                                          vertical: AppSpacing.sm + 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? theme.colorScheme.primary
+                                                : (isDark
+                                                    ? AppColors.darkBorder
+                                                    : AppColors.lightBorder),
+                                            width: isSelected ? 1.5 : 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                color: isSelected || item.isAll
+                                                    ? theme.colorScheme.primary
+                                                        .withValues(
+                                                        alpha:
+                                                            isDark ? 0.25 : 0.14,
+                                                      )
+                                                    : theme.colorScheme
+                                                        .surfaceContainerHighest
+                                                        .withValues(
+                                                        alpha:
+                                                            isDark ? 0.40 : 0.60,
+                                                      ),
+                                              ),
+                                              child: Icon(
+                                                item.isAll
+                                                    ? Icons.auto_awesome_rounded
+                                                    : Icons.folder_outlined,
+                                                size: 18,
+                                                color: isSelected || item.isAll
+                                                    ? theme.colorScheme.primary
+                                                    : (isDark
+                                                        ? AppColors
+                                                            .darkTextSecondary
+                                                        : AppColors
+                                                            .lightTextSecondary),
+                                              ),
+                                            ),
+                                            const SizedBox(width: AppSpacing.md),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    item.title,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: theme
+                                                        .textTheme.bodyMedium
+                                                        ?.copyWith(
+                                                      fontWeight: isSelected
+                                                          ? FontWeight.w700
+                                                          : FontWeight.w600,
+                                                      color: isSelected
+                                                          ? theme
+                                                              .colorScheme.primary
+                                                          : (isDark
+                                                              ? AppColors
+                                                                  .darkText
+                                                              : AppColors
+                                                                  .lightText),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    '${item.count} phrase${item.count == 1 ? '' : 's'}',
+                                                    style: theme
+                                                        .textTheme.labelSmall
+                                                        ?.copyWith(
+                                                      color: isDark
+                                                          ? AppColors
+                                                              .darkTextSecondary
+                                                          : AppColors
+                                                              .lightTextSecondary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: AppSpacing.sm),
+                                            if (isSelected)
+                                              Icon(
+                                                Icons.check_circle_rounded,
+                                                size: 20,
+                                                color:
+                                                    theme.colorScheme.primary,
+                                              )
+                                            else
+                                              Icon(
+                                                Icons.chevron_right_rounded,
+                                                size: 18,
+                                                color: isDark
+                                                    ? AppColors.darkTextSecondary
+                                                    : AppColors
+                                                        .lightTextSecondary,
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+
+    searchController.dispose();
+
+    if (picked != null && mounted) {
+      setState(() => _selectedCategory = picked);
+    }
+  }
+
+  Widget _buildSectionLabel(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+  }) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.primary,
+            letterSpacing: 0.3,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,5 @@
+﻿import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/category.dart';
@@ -119,7 +121,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final primaryText = isDark ? AppColors.darkText : AppColors.lightText;
     final secondaryText = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     final auth = AppAuthScope.of(context);
     final settings = AppSettingsScope.of(context);
@@ -353,121 +354,35 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
             ] else ...[
-              // --- 1. Overview Section ---
-              Semantics(
-                header: true,
-                child: Text(
-                  'Learning $targetLangName',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                label:
-                    '${overview.learnedCount} of ${overview.totalCount} phrases learned in $targetLangName, ${overview.percentage} percent',
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    border: Border.all(color: borderColor, width: 1),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${overview.learnedCount} of ${overview.totalCount} learned',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: primaryText,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            '${overview.percentage}%',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: overview.ratio,
-                          minHeight: 8,
-                          backgroundColor:
-                              isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              // --- 1. Overview Hero Card ---
+              _OverviewHeroCard(
+                targetLangName: targetLangName,
+                learnedCount: overview.learnedCount,
+                totalCount: overview.totalCount,
+                percentage: overview.percentage,
+                ratio: overview.ratio,
               ),
               const SizedBox(height: AppSpacing.xl),
 
               // --- 2. By Category Section ---
               if (categoryItems.isNotEmpty) ...[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'By Category',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: primaryText,
-                    ),
-                  ),
-                ),
+                _buildSectionHeader(theme, primaryText, 'By Category'),
                 const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    border: Border.all(color: borderColor, width: 1),
+                for (var i = 0; i < categoryItems.length; i++) ...[
+                  _CategoryProgressRow(
+                    name: categoryItems[i].category.nameFor(nativeCode),
+                    learned: categoryItems[i].learnedCount,
+                    total: categoryItems[i].totalCount,
+                    ratio: categoryItems[i].ratio,
                   ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < categoryItems.length; i++) ...[
-                        _CategoryProgressRow(
-                          name: categoryItems[i].category.nameFor(nativeCode),
-                          learned: categoryItems[i].learnedCount,
-                          total: categoryItems[i].totalCount,
-                          ratio: categoryItems[i].ratio,
-                        ),
-                        if (i < categoryItems.length - 1)
-                          const SizedBox(height: AppSpacing.md),
-                      ],
-                    ],
-                  ),
-                ),
+                  if (i < categoryItems.length - 1)
+                    const SizedBox(height: AppSpacing.sm),
+                ],
                 const SizedBox(height: AppSpacing.xl),
               ],
 
               // --- 3. Quiz Results Section ---
-              Semantics(
-                header: true,
-                child: Text(
-                  'Quiz Results',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: primaryText,
-                  ),
-                ),
-              ),
+              _buildSectionHeader(theme, primaryText, 'Quiz Results'),
               const SizedBox(height: 2),
               Text(
                 'Based on your last ${quizStats.windowLimit} quizzes',
@@ -478,11 +393,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               if (quizError != null)
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    border: Border.all(color: borderColor, width: 1),
-                  ),
+                  decoration: _cardDecoration(theme, isDark),
                   child: AppErrorMessage(
                     title: 'Could Not Load Quiz Results',
                     message: quizError,
@@ -493,11 +404,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               else if (quizStats.quizzesTaken == 0)
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    border: Border.all(color: borderColor, width: 1),
-                  ),
+                  decoration: _cardDecoration(theme, isDark),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -570,11 +477,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
                 // Last 10 attempts list
                 Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                    border: Border.all(color: borderColor, width: 1),
-                  ),
+                  decoration: _cardDecoration(theme, isDark),
                   child: Column(
                     children: [
                       for (var i = 0; i < quizStats.recentAttempts.length; i++) ...[
@@ -630,6 +533,55 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
     );
   }
+
+  BoxDecoration _cardDecoration(ThemeData theme, bool isDark) {
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          theme.colorScheme.primaryContainer
+              .withValues(alpha: isDark ? 0.24 : 0.30),
+          theme.colorScheme.surface,
+        ],
+        stops: const [0.0, 0.7],
+      ),
+      border: Border.all(
+        color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.14),
+        width: 1,
+      ),
+      boxShadow: AppColors.cardShadow(isDark),
+    );
+  }
+
+  Widget _buildSectionHeader(ThemeData theme, Color textColor, String title) {
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _CategoryProgressRow extends StatelessWidget {
@@ -649,45 +601,163 @@ class _CategoryProgressRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final clampedRatio = ratio.clamp(0.0, 1.0);
+    final primary = theme.colorScheme.primary;
+    final primaryText = isDark ? AppColors.darkText : AppColors.lightText;
+    final secondaryText =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    // Frosted glass-inspired surface sheen using the system's lavender/indigo palette.
+    final glassGradientColors = isDark
+        ? [
+            AppColors.darkSurface.withValues(alpha: 0.92),
+            AppColors.darkCard.withValues(alpha: 0.96),
+            AppColors.darkPrimaryContainer.withValues(alpha: 0.55),
+          ]
+        : [
+            AppColors.lightCard,
+            AppColors.lightSurface.withValues(alpha: 0.65),
+            AppColors.lightPrimaryContainer.withValues(alpha: 0.55),
+          ];
+
+    // Luminous pill gradient derived strictly from the app's theme tokens.
+    final fillGradientColors = isDark
+        ? const [
+            AppColors.darkPrimary,
+            AppColors.heroGradientMid,
+            AppColors.darkOnPrimaryContainer,
+          ]
+        : const [
+            AppColors.lightPrimary,
+            AppColors.ctaGradientStart,
+            AppColors.heroGradientMid,
+          ];
 
     return Semantics(
       label: '$name: $learned of $total learned',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.darkText : AppColors.lightText,
-                  ),
-                  softWrap: true,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                '$learned of $total learned',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                ),
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 14,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: glassGradientColors,
+            stops: const [0.0, 0.55, 1.0],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 6,
-              backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-              valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+          border: Border.all(
+            color: primary.withValues(alpha: isDark ? 0.28 : 0.16),
+            width: 1.1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isDark ? Colors.black : const Color(0xFF5846A0))
+                  .withValues(alpha: isDark ? 0.26 : 0.06),
+              blurRadius: 16,
+              spreadRadius: 0,
+              offset: const Offset(0, 6),
             ),
-          ),
-        ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    name,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: primaryText,
+                    ),
+                    softWrap: true,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  '$learned of $total learned',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: secondaryText,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const trackHeight = 10.0;
+                final maxWidth = constraints.maxWidth;
+
+                return TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: clampedRatio),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, animatedRatio, _) {
+                    final rawWidth = maxWidth * animatedRatio;
+                    final fillWidth = animatedRatio <= 0
+                        ? 0.0
+                        : math.max(trackHeight, rawWidth).clamp(0.0, maxWidth);
+
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        // Frosted pill track rail
+                        Container(
+                          width: maxWidth,
+                          height: trackHeight,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            color: theme.colorScheme.primaryContainer.withValues(
+                              alpha: isDark ? 0.42 : 0.72,
+                            ),
+                            border: Border.all(
+                              color: primary.withValues(
+                                alpha: isDark ? 0.18 : 0.10,
+                              ),
+                              width: 0.75,
+                            ),
+                          ),
+                        ),
+                        // Active theme-gradient pill with soft ambient glow
+                        if (fillWidth > 0)
+                          Container(
+                            width: fillWidth,
+                            height: trackHeight,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: fillGradientColors,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: primary.withValues(
+                                    alpha: isDark ? 0.45 : 0.30,
+                                  ),
+                                  blurRadius: 10,
+                                  spreadRadius: 0,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -715,12 +785,22 @@ class _QuizMetricTile extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              theme.colorScheme.primaryContainer
+                  .withValues(alpha: isDark ? 0.24 : 0.30),
+              theme.colorScheme.surface,
+            ],
+            stops: const [0.0, 0.7],
+          ),
           border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.14),
             width: 1,
           ),
+          boxShadow: AppColors.cardShadow(isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,4 +886,346 @@ class _AttemptRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Radial progress hero card inspired by the clean centered donut-ring design,
+/// styled with the app's lavender-iris system theme.
+class _OverviewHeroCard extends StatelessWidget {
+  final String targetLangName;
+  final int learnedCount;
+  final int totalCount;
+  final int percentage;
+  final double ratio;
+
+  const _OverviewHeroCard({
+    required this.targetLangName,
+    required this.learnedCount,
+    required this.totalCount,
+    required this.percentage,
+    required this.ratio,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final isCompleted = totalCount > 0 && learnedCount >= totalCount;
+
+    final primary = theme.colorScheme.primary;
+    final primaryText = isDark ? AppColors.darkText : AppColors.lightText;
+    final secondaryText =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final starColor = isDark ? AppColors.darkAccent : AppColors.lightAccent;
+
+    // Atmospheric radial backdrop matching the reference's soft center glow,
+    // adapted to the system lavender/indigo palette.
+    final radialColors = isDark
+        ? [
+            AppColors.darkSurface,
+            AppColors.darkCard,
+            AppColors.darkHeroGradientEnd,
+          ]
+        : [
+            AppColors.lightCard,
+            AppColors.lightPrimaryContainer,
+            AppColors.heroGradientEnd,
+          ];
+
+    return Semantics(
+      label:
+          'Learning $targetLangName: $learnedCount of $totalCount phrases learned, $percentage percent',
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.15),
+            radius: 1.05,
+            colors: radialColors,
+            stops: const [0.0, 0.58, 1.0],
+          ),
+          border: Border.all(
+            color: primary.withValues(alpha: isDark ? 0.24 : 0.16),
+            width: 1,
+          ),
+          boxShadow: AppColors.cardShadow(isDark),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Soft-focus bokeh accents around the perimeter
+            Positioned(
+              top: -26,
+              left: -18,
+              child: _BokehCircle(
+                size: 88,
+                color: primary.withValues(alpha: isDark ? 0.08 : 0.07),
+              ),
+            ),
+            Positioned(
+              top: 14,
+              right: -24,
+              child: _BokehCircle(
+                size: 104,
+                color: primary.withValues(alpha: isDark ? 0.07 : 0.08),
+              ),
+            ),
+            Positioned(
+              bottom: -30,
+              left: 36,
+              child: _BokehCircle(
+                size: 76,
+                color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.35),
+              ),
+            ),
+            if (isCompleted)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _CompletionConfettiPainter(
+                    colors: [
+                      primary,
+                      starColor,
+                      isDark ? AppColors.darkSuccess : AppColors.lightSuccess,
+                      isDark ? AppColors.catAmberFgDark : AppColors.catAmberFgLight,
+                      isDark ? AppColors.catClayFgDark : AppColors.catClayFgLight,
+                    ],
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.xxl,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isCompleted)
+                    Container(
+                      width: 112,
+                      height: 112,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: starColor.withValues(alpha: isDark ? 0.28 : 0.24),
+                            blurRadius: 28,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.star_rounded,
+                        size: 76,
+                        color: starColor,
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      width: 116,
+                      height: 116,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: ratio.clamp(0.0, 1.0)),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, animatedRatio, child) {
+                          return CustomPaint(
+                            painter: _RadialProgressRingPainter(
+                              progress: animatedRatio,
+                              activeColor: primary,
+                              activeGlowColor:
+                                  primary.withValues(alpha: isDark ? 0.45 : 0.28),
+                              trackColor:
+                                  primary.withValues(alpha: isDark ? 0.20 : 0.16),
+                              trackHighlightColor: Colors.white
+                                  .withValues(alpha: isDark ? 0.08 : 0.45),
+                              strokeWidth: 11,
+                            ),
+                            child: child,
+                          );
+                        },
+                        child: Center(
+                          child: Text(
+                            '$percentage%',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: primaryText,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    isCompleted
+                        ? 'COURSE COMPLETED!'
+                        : 'LEARNING ${targetLangName.toUpperCase()}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: isCompleted ? starColor : primary,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$learnedCount of $totalCount learned',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: isCompleted ? primaryText : secondaryText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BokehCircle extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _BokehCircle({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+      ),
+    );
+  }
+}
+
+class _RadialProgressRingPainter extends CustomPainter {
+  final double progress;
+  final Color activeColor;
+  final Color activeGlowColor;
+  final Color trackColor;
+  final Color trackHighlightColor;
+  final double strokeWidth;
+
+  const _RadialProgressRingPainter({
+    required this.progress,
+    required this.activeColor,
+    required this.activeGlowColor,
+    required this.trackColor,
+    required this.trackHighlightColor,
+    required this.strokeWidth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Translucent circular track
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    // Subtle rim highlight inside the track for depth
+    final rimPaint = Paint()
+      ..color = trackHighlightColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawCircle(center, radius - strokeWidth * 0.35, rimPaint);
+
+    if (progress <= 0) return;
+
+    const startAngle = -math.pi / 2;
+    final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
+
+    // Soft ambient glow beneath the active arc
+    final glowPaint = Paint()
+      ..color = activeGlowColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth + 3
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+    canvas.drawArc(rect, startAngle, sweepAngle, false, glowPaint);
+
+    // Solid rounded-cap active arc
+    final activePaint = Paint()
+      ..color = activeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, startAngle, sweepAngle, false, activePaint);
+  }
+
+  @override
+  bool shouldRepaint(_RadialProgressRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.trackColor != trackColor;
+  }
+}
+
+class _CompletionConfettiPainter extends CustomPainter {
+  final List<Color> colors;
+
+  const _CompletionConfettiPainter({required this.colors});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (colors.isEmpty) return;
+
+    final cx = size.width / 2;
+    final cy = size.height * 0.38;
+
+    // Radiating arc of soft pastel confetti accents around the completion star
+    const offsets = <Offset>[
+      Offset(-92, -38),
+      Offset(-74, -56),
+      Offset(-52, -68),
+      Offset(-24, -74),
+      Offset(26, -72),
+      Offset(54, -64),
+      Offset(76, -50),
+      Offset(94, -30),
+      Offset(-104, 6),
+      Offset(104, 10),
+    ];
+
+    for (var i = 0; i < offsets.length; i++) {
+      final pos = Offset(cx + offsets[i].dx, cy + offsets[i].dy);
+      final paint = Paint()
+        ..color = colors[i % colors.length].withValues(alpha: 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8);
+
+      if (i.isEven) {
+        canvas.drawCircle(pos, 3.6, paint);
+      } else {
+        canvas.save();
+        canvas.translate(pos.dx, pos.dy);
+        canvas.rotate((i * 0.45) - 0.5);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-4, -2.25, 8, 4.5),
+            const Radius.circular(1.5),
+          ),
+          paint,
+        );
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CompletionConfettiPainter oldDelegate) => false;
 }

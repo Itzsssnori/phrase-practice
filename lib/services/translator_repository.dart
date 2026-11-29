@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 import '../models/language.dart';
 import '../models/result.dart';
 import '../models/translation_entry.dart';
@@ -352,7 +353,10 @@ class FirebaseAiTranslatorRepository implements TranslatorRepository {
         sourceLanguage: sourceLanguage,
         targetLanguage: targetLanguage,
       );
-    } catch (e) {
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('FirebaseAiTranslatorRepository.translate failed: $e\n$st');
+      }
       return TranslatorErrorMapper.mapError(e);
     }
   }

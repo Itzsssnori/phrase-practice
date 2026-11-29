@@ -9,15 +9,14 @@ import '../services/tts_voice_selector.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../widgets/app_auth_scope.dart';
-import '../widgets/app_primary_button.dart';
 import '../widgets/app_progress_scope.dart';
 import '../widgets/app_quiz_scope.dart';
-import '../widgets/app_secondary_button.dart';
 import '../widgets/app_settings_scope.dart';
 import '../widgets/app_speech_scope.dart';
 import '../widgets/app_translator_scope.dart';
 import '../widgets/app_user_phrase_scope.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
+import '../widgets/auth_card_shell.dart';
+import '../widgets/stretch_language_box.dart';
 
 /// Profile and application settings screen.
 class ProfileScreen extends StatefulWidget {
@@ -118,18 +117,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (!mounted || languages.isEmpty) return;
 
+    final activeLanguages = languages.where((l) => l.isActive).toList()
+      ..sort((a, b) => a.effectiveSortOrder.compareTo(b.effectiveSortOrder));
+    final displayLanguages = activeLanguages.isNotEmpty ? activeLanguages : languages;
+
     final currentCode =
         isNative ? settings.nativeLanguageCode : settings.targetLanguageCode;
-    final currentLang = languages.firstWhere(
+    final currentLang = displayLanguages.firstWhere(
       (l) => l.code == currentCode,
-      orElse: () => languages.first,
+      orElse: () => displayLanguages.first,
     );
 
-    final selected = await LanguagePickerBottomSheet.show(
-      context,
-      selectedLanguage: currentLang,
-      title: isNative ? 'I Speak' : "I'm Learning",
-      availableLanguages: languages,
+    final selected = await showModalBottomSheet<Language>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSpacing.radiusCard),
+        ),
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: theme.dividerColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                StretchLanguageBox(
+                  title: isNative ? 'I speak' : "I'm learning",
+                  subtitle: isNative
+                      ? 'Your native language'
+                      : 'Language you want to practice',
+                  languages: displayLanguages,
+                  selectedLanguage: currentLang,
+                  onSelect: (lang) => Navigator.of(sheetContext).pop(lang),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
 
     if (selected != null && mounted) {
@@ -294,21 +337,105 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _confirmSignOut(BuildContext context) async {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.darkCard : Colors.white;
+    final primaryText = isDark ? AppColors.darkText : const Color(0xFF111827);
+    final secondaryText =
+        isDark ? AppColors.darkTextSecondary : AuthDesignTokens.lightMutedText;
+    final borderColor =
+        isDark ? AppColors.darkBorder : AuthDesignTokens.lightInputBorder;
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out of your account?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Container(
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(AuthDesignTokens.cardRadius),
+              boxShadow: AuthDesignTokens.cardShadow(isDark),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AuthDesignTokens.cardRadius),
+              child: Stack(
+                children: [
+                  const Positioned(
+                    top: -70,
+                    left: -30,
+                    child: AuthTopLavenderBlob(size: 220),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sign Out',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: primaryText,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Are you sure you want to sign out of your account?',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: secondaryText,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(false),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: primaryText,
+                                backgroundColor: Colors.transparent,
+                                side: BorderSide(color: borderColor, width: 1.2),
+                                minimumSize: const Size(96, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AuthDesignTokens.pillRadius,
+                                  ),
+                                ),
+                              ),
+                              child: const Text('Cancel'),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            AuthActionButton(
+                              label: 'Sign Out',
+                              icon: Icons.logout_rounded,
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(true),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign Out'),
-          ),
-        ],
+        ),
       ),
     );
 
@@ -593,159 +720,307 @@ class _ProfileScreenState extends State<ProfileScreen> {
             vertical: AppSpacing.md,
           ),
           children: [
-            // --- Account Header Card: Signed In vs Guest ---
+            // --- Account Header Hero Card: Signed In vs Guest ---
             Container(
+              width: double.infinity,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                border: Border.all(color: borderColor, width: 1),
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? const [
+                          AppColors.darkHeroGradientStart,
+                          AppColors.darkHeroGradientMid,
+                          AppColors.darkHeroGradientEnd,
+                        ]
+                      : const [
+                          AppColors.ctaGradientEnd,
+                          AppColors.heroGradientStart,
+                          AppColors.heroGradientMid,
+                        ],
+                ),
+                boxShadow: AppColors.cardShadow(isDark),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: isSignedIn
-                    ? Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: isDark
-                                ? AppColors.darkPrimaryContainer
-                                : AppColors.lightPrimaryContainer,
-                            child: Text(
-                              initials,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isDark
-                                    ? AppColors.darkOnPrimaryContainer
-                                    : AppColors.lightOnPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  displayName,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryText,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  email,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: secondaryText,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Semantics(
-                                  label: isEmailVerified
-                                      ? 'Email verified'
-                                      : 'Email not verified',
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        isEmailVerified
-                                            ? Icons.verified_rounded
-                                            : Icons.info_outline_rounded,
-                                        size: 14,
-                                        color: isEmailVerified
-                                            ? (isDark
-                                                ? AppColors.darkSuccess
-                                                : AppColors.lightSuccess)
-                                            : secondaryText,
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -28,
+                    right: -20,
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.14),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -36,
+                    right: 48,
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.10),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: isSignedIn
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 54,
+                                    height: 54,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: isDark ? 0.14 : 0.22,
                                       ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          isEmailVerified
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: isDark ? 0.22 : 0.32,
+                                        ),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      initials,
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          displayName,
+                                          style: theme.textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                            letterSpacing: -0.3,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          email,
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            color: Colors.white.withValues(alpha: 0.86),
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: AppSpacing.sm),
+                                        Semantics(
+                                          label: isEmailVerified
                                               ? 'Email verified'
                                               : 'Email not verified',
-                                          style: theme.textTheme.labelSmall?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: isEmailVerified
-                                                ? (isDark
-                                                    ? AppColors.darkSuccess
-                                                    : AppColors.lightSuccess)
-                                                : secondaryText,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: AppSpacing.sm,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: isDark ? 0.14 : 0.20,
+                                              ),
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  isEmailVerified
+                                                      ? Icons.verified_rounded
+                                                      : Icons.info_outline_rounded,
+                                                  size: 13,
+                                                  color: Colors.white,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Flexible(
+                                                  child: Text(
+                                                    isEmailVerified
+                                                        ? 'Email verified'
+                                                        : 'Email not verified',
+                                                    style: theme.textTheme.labelSmall?.copyWith(
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _confirmSignOut(context),
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.lg,
+                                        vertical: AppSpacing.sm + 2,
                                       ),
-                                    ],
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: isDark ? 0.16 : 0.24,
+                                        ),
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: isDark ? 0.24 : 0.34,
+                                          ),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.logout_rounded,
+                                            size: 16,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: AppSpacing.xs + 2),
+                                          Text(
+                                            'Log Out',
+                                            style: theme.textTheme.labelLarge?.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.logout_rounded),
-                            tooltip: 'Sign Out',
-                            onPressed: () => _confirmSignOut(context),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: isDark
-                                    ? AppColors.darkPrimaryContainer
-                                    : AppColors.lightPrimaryContainer,
-                                child: Icon(
-                                  Icons.person_outline_rounded,
-                                  color: theme.colorScheme.primary,
-                                  size: AppSpacing.iconMd,
-                                ),
                               ),
-                              const SizedBox(width: AppSpacing.md),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Guest Explorer',
-                                      style: theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: primaryText,
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 50,
+                                    height: 50,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: isDark ? 0.14 : 0.22,
+                                      ),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: isDark ? 0.22 : 0.32,
+                                        ),
+                                        width: 1.5,
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Sign in to save favorites and track progress.',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: secondaryText,
+                                    child: const Icon(
+                                      Icons.person_outline_rounded,
+                                      color: Colors.white,
+                                      size: AppSpacing.iconMd,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Guest Explorer',
+                                          style: theme.textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Sign in to save favorites and track progress.',
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            color: Colors.white.withValues(alpha: 0.86),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                              Wrap(
+                                spacing: AppSpacing.sm,
+                                runSpacing: AppSpacing.sm,
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () => context.push('/register'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      backgroundColor: Colors.white.withValues(
+                                        alpha: isDark ? 0.10 : 0.14,
+                                      ),
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(alpha: 0.40),
+                                        width: 1.2,
+                                      ),
+                                      minimumSize: const Size(132, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 18,
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(999),
                                       ),
                                     ),
-                                  ],
-                                ),
+                                    child: const Text('Create Account'),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () => context.push('/login'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: AppColors.lightPrimary,
+                                      elevation: 0,
+                                      minimumSize: const Size(120, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                    ),
+                                    child: const Text('Sign In'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Wrap(
-                            spacing: AppSpacing.md,
-                            runSpacing: AppSpacing.sm,
-                            children: [
-                              AppPrimaryButton(
-                                label: 'Sign In',
-                                onPressed: () => context.push('/login'),
-                              ),
-                              AppSecondaryButton(
-                                label: 'Create Account',
-                                onPressed: () => context.push('/register'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                  ),
+                ],
               ),
             ),
 
@@ -948,26 +1223,80 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('Default'),
-                            selected: settings.studyTextSizeIndex == 0,
-                            onSelected: (_) => settings.setStudyTextSizeIndex(0),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Large'),
-                            selected: settings.studyTextSizeIndex == 1,
-                            onSelected: (_) => settings.setStudyTextSizeIndex(1),
-                          ),
-                          ChoiceChip(
-                            label: const Text('Extra Large'),
-                            selected: settings.studyTextSizeIndex == 2,
-                            onSelected: (_) => settings.setStudyTextSizeIndex(2),
-                          ),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkSurface
+                              : AppColors.lightSurface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final entry in const [
+                              (index: 0, label: 'Default'),
+                              (index: 1, label: 'Large'),
+                              (index: 2, label: 'Extra Large'),
+                            ])
+                              Expanded(
+                                child: Semantics(
+                                  button: true,
+                                  selected:
+                                      settings.studyTextSizeIndex == entry.index,
+                                  label: entry.label,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () => settings
+                                        .setStudyTextSizeIndex(entry.index),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      curve: Curves.easeOut,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xs,
+                                        vertical: AppSpacing.sm + 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: settings.studyTextSizeIndex ==
+                                                entry.index
+                                            ? theme.colorScheme.primary
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            entry.label,
+                                            maxLines: 1,
+                                            style: theme.textTheme.labelMedium
+                                                ?.copyWith(
+                                              fontWeight:
+                                                  settings.studyTextSizeIndex ==
+                                                          entry.index
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                              color:
+                                                  settings.studyTextSizeIndex ==
+                                                          entry.index
+                                                      ? theme
+                                                          .colorScheme.onPrimary
+                                                      : (isDark
+                                                          ? AppColors
+                                                              .darkTextSecondary
+                                                          : AppColors
+                                                              .lightTextSecondary),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -1078,6 +1407,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               OutlinedButton.icon(
                 icon: const Icon(Icons.logout_rounded),
                 label: const Text('Sign Out'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: isDark
+                      ? AuthDesignTokens.darkViolet
+                      : AuthDesignTokens.lightViolet,
+                  backgroundColor: Colors.transparent,
+                  side: BorderSide(
+                    color: isDark
+                        ? AuthDesignTokens.darkViolet
+                        : AuthDesignTokens.lightViolet,
+                    width: 1.2,
+                  ),
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(AuthDesignTokens.pillRadius),
+                  ),
+                ),
                 onPressed: () => _confirmSignOut(context),
               ),
             ],
@@ -1225,12 +1571,27 @@ class _SectionHeading extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Semantics(
       header: true,
-      child: Text(
-        title,
-        style: theme.textTheme.labelMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: isDark ? AppColors.darkText : AppColors.lightText,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isDark ? AppColors.darkText : AppColors.lightText,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1247,16 +1608,35 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-        side: BorderSide(color: borderColor, width: 1),
-      ),
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            theme.colorScheme.primaryContainer
+                .withValues(alpha: isDark ? 0.24 : 0.30),
+            theme.colorScheme.surface,
+          ],
+          stops: const [0.0, 0.7],
+        ),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: isDark ? 0.20 : 0.14),
+          width: 1,
+        ),
+        boxShadow: AppColors.cardShadow(isDark),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }

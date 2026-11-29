@@ -13,8 +13,6 @@ import '../widgets/app_loading_indicator.dart';
 import '../widgets/app_settings_scope.dart';
 import '../widgets/app_user_phrase_scope.dart';
 import '../widgets/category_card.dart';
-import '../widgets/language_chip.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
 
 /// Categories directory screen displaying curated thematic collections of phrases.
 class CategoriesScreen extends StatefulWidget {
@@ -96,7 +94,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     // Read settings directly in build so CategoriesScreen updates immediately when settings change
     final settings = AppSettingsScope.of(context);
-    final nativeLang = _findLanguage(settings.nativeLanguageCode, 'en');
     final targetLang = _findLanguage(settings.targetLanguageCode, 'es');
 
     return Scaffold(
@@ -114,7 +111,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _loadCategories(forceRefresh: true),
-          child: _buildBody(theme, isDark, nativeLang, targetLang),
+          child: _buildBody(theme, isDark, targetLang),
         ),
       ),
     );
@@ -123,7 +120,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget _buildBody(
     ThemeData theme,
     bool isDark,
-    Language nativeLang,
     Language targetLang,
   ) {
     if (_isLoading) {
@@ -151,35 +147,109 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         vertical: AppSpacing.md,
       ),
       children: [
-        // Top row: Language switch chip accessible from Categories
-        Row(
-          children: [
-            Flexible(
-              child: LanguagePairChip(
-                nativeLanguage: nativeLang,
-                targetLanguage: targetLang,
-                onTap: () => LanguagePickerBottomSheet.showPairPicker(context),
-              ),
+        // Atmospheric Iris-Lavender Topic Hero Card
+        Container(
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [
+                      AppColors.darkHeroGradientStart,
+                      AppColors.darkHeroGradientMid,
+                      AppColors.darkHeroGradientEnd,
+                    ]
+                  : const [
+                      AppColors.ctaGradientEnd,
+                      AppColors.heroGradientStart,
+                      AppColors.heroGradientMid,
+                    ],
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-
-        Text(
-          'Browse by Topic',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: isDark ? AppColors.darkText : AppColors.lightText,
+            boxShadow: AppColors.cardShadow(isDark),
           ),
-          softWrap: true,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Phrases organized by everyday travel, dining, and social scenarios.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+          child: Stack(
+            children: [
+              Positioned(
+                top: -28,
+                right: -20,
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: isDark ? 0.06 : 0.14),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -36,
+                right: 48,
+                child: Container(
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: isDark ? 0.04 : 0.10),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Browse by Topic',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                              height: 1.15,
+                            ),
+                            softWrap: true,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Phrases organized by everyday travel, dining, and social scenarios.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            softWrap: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.20),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: isDark ? 0.18 : 0.28),
+                          width: 1,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.grid_view_rounded,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          softWrap: true,
         ),
         const SizedBox(height: AppSpacing.lg),
 
@@ -196,7 +266,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               final textScale = MediaQuery.textScalerOf(context).scale(1.0);
               final useSingleColumn = constraints.maxWidth < 520 || textScale >= 1.35;
               final crossAxisCount = constraints.maxWidth > 800 ? 3 : 2;
-              final childRatio = constraints.maxWidth > 800 ? 1.6 : 1.35;
+              final tileHeight = 184.0 * textScale.clamp(1.0, 1.35);
 
               final auth = AppAuthScope.maybeOf(context);
               final userPhraseCtrl = AppUserPhraseScope.maybeOf(context);
@@ -216,12 +286,27 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     ),
                     child: Semantics(
                       header: true,
-                      child: Text(
-                        Category.groupTitleFor(groupKey),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? AppColors.darkText : AppColors.lightText,
-                        ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              Category.groupTitleFor(groupKey),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? AppColors.darkText : AppColors.lightText,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -260,7 +345,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         crossAxisCount: crossAxisCount,
                         crossAxisSpacing: AppSpacing.md,
                         mainAxisSpacing: AppSpacing.md,
-                        childAspectRatio: childRatio,
+                        mainAxisExtent: tileHeight,
                       ),
                       itemCount: groupCats.length,
                       itemBuilder: (context, index) {
