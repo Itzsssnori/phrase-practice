@@ -43,7 +43,7 @@ class AppTheme {
       dividerColor: AppColors.lightDivider,
       textTheme: textTheme,
 
-      // App Bar: Solid background matching scaffold, 1px bottom border using divider color, elevation 0
+      // App Bar: Solid background matching scaffold, subtle bottom border, elevation 0
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.lightBackground,
         foregroundColor: AppColors.lightText,
@@ -51,8 +51,11 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle.dark,
-        shape: const Border(
-          bottom: BorderSide(color: AppColors.lightDivider, width: 1),
+        shape: Border(
+          bottom: BorderSide(
+            color: AppColors.lightDivider.withValues(alpha: 0.55),
+            width: 1,
+          ),
         ),
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: AppColors.lightText,
@@ -64,14 +67,17 @@ class AppTheme {
         ),
       ),
 
-      // Card Theme: Solid lightCard with 1px lightBorder and radius 16, elevation 0
+      // Card Theme: Solid lightCard with soft border and generous radius 20, elevation 0
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          side: const BorderSide(color: AppColors.lightBorder, width: 1),
+          side: BorderSide(
+            color: AppColors.lightBorder.withValues(alpha: 0.65),
+            width: 1,
+          ),
         ),
       ),
 
@@ -265,7 +271,7 @@ class AppTheme {
       dividerColor: AppColors.darkDivider,
       textTheme: textTheme,
 
-      // App Bar: Solid background matching scaffold, 1px bottom border using divider color, elevation 0
+      // App Bar: Solid background matching scaffold, subtle bottom border, elevation 0
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.darkBackground,
         foregroundColor: AppColors.darkText,
@@ -273,8 +279,11 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        shape: const Border(
-          bottom: BorderSide(color: AppColors.darkDivider, width: 1),
+        shape: Border(
+          bottom: BorderSide(
+            color: AppColors.darkDivider.withValues(alpha: 0.55),
+            width: 1,
+          ),
         ),
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: AppColors.darkText,
@@ -286,14 +295,17 @@ class AppTheme {
         ),
       ),
 
-      // Card Theme: Solid darkCard with 1px darkBorder and radius 16, elevation 0
+      // Card Theme: Solid darkCard with soft border and generous radius 20, elevation 0
       cardTheme: CardThemeData(
         color: AppColors.darkCard,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          side: const BorderSide(color: AppColors.darkBorder, width: 1),
+          side: BorderSide(
+            color: AppColors.darkBorder.withValues(alpha: 0.65),
+            width: 1,
+          ),
         ),
       ),
 
@@ -316,10 +328,10 @@ class AppTheme {
         ),
       ),
 
-      // Outlined Button: surface fill, primary text, 1px border, radius 16
+      // Outlined Button: elevated surface fill, crisp lavender text, 1px slate border
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.darkPrimary,
+          foregroundColor: AppColors.darkOnPrimaryContainer,
           backgroundColor: AppColors.darkSurface,
           elevation: 0,
           minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
@@ -347,13 +359,16 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
 
-      // Input Decoration: filled with card, 1px border, radius 12, min height 48
+      // Input Decoration: filled with elevated darkSurface for crisp contrast inside cards
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.darkCard,
+        fillColor: AppColors.darkSurface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -387,7 +402,7 @@ class AppTheme {
         ),
       ),
 
-      // Bottom Navigation Bar: Solid card color, elevation 0, indicatorColor = primaryContainer
+      // Bottom Navigation Bar: Solid darkCard, crisp lavender-on-indigo active pill
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkCard,
         indicatorColor: AppColors.darkPrimaryContainer,
@@ -396,7 +411,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return textTheme.labelMedium?.copyWith(
-              color: AppColors.darkPrimary,
+              color: AppColors.darkOnPrimaryContainer,
               fontWeight: FontWeight.w700,
             );
           }
@@ -408,7 +423,7 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const IconThemeData(
-              color: AppColors.darkPrimary,
+              color: AppColors.darkOnPrimaryContainer,
               size: AppSpacing.iconMd,
             );
           }
@@ -419,7 +434,7 @@ class AppTheme {
         }),
       ),
 
-      // Bottom Sheet: card color, top radius 20
+      // Bottom Sheet: darkCard with clean rounded top corners
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.darkCard,
         surfaceTintColor: Colors.transparent,
@@ -430,9 +445,40 @@ class AppTheme {
         ),
       ),
 
-      // Chips: selectedColor = primaryContainer, side = BorderSide(color: primary, width: 1)
-      chipTheme: ChipThemeData(
+      // Dialogs: crisp obsidian card with subtle border
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.darkCard,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          side: const BorderSide(color: AppColors.darkBorder, width: 1),
+        ),
+      ),
+
+      // SnackBars: elevated slate surface with crisp light text
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkSurface,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.darkText,
+        ),
+        actionTextColor: AppColors.darkOnPrimaryContainer,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+          side: const BorderSide(color: AppColors.darkBorder, width: 1),
+        ),
+      ),
+
+      // Dividers
+      dividerTheme: const DividerThemeData(
+        color: AppColors.darkDivider,
+        thickness: 1,
+        space: 1,
+      ),
+
+      // Chips: clean darkSurface idle, luminous darkPrimaryContainer selected
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.darkSurface,
         selectedColor: AppColors.darkPrimaryContainer,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusButton),

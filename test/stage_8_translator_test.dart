@@ -322,6 +322,13 @@ void main() {
   // ─── 5. App Check Release Availability Check ───────────────────────────────
 
   group('AppCheckService availability', () {
+    test('initialize marks translator available by default without activating App Check', () async {
+      AppCheckService.setTranslatorAvailableForTesting(false);
+      final ok = await AppCheckService.initialize();
+      expect(ok, isTrue);
+      expect(AppCheckService.isTranslatorAvailable, isTrue);
+    });
+
     test('release web without APP_CHECK_WEB_SITE_KEY marks translator unavailable', () {
       expect(
         AppCheckService.isConfiguredForEnvironment(isWeb: true, isDebug: false, siteKey: ''),

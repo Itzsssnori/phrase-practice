@@ -369,15 +369,8 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
                   children: [
                     // Field 1 & 5: Target Language Focus Card (Translation + Language Badge)
                     Container(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                        border: Border.all(
-                          color: theme.dividerColor,
-                          width: 1,
-                        ),
-                      ),
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      decoration: _studyCardDecoration(theme, isDark, isHero: true),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -498,23 +491,35 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
                     // Field 2 & 3: Source Native Phrase & Pronunciation
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.lg),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                        border: Border.all(
-                          color: theme.dividerColor,
-                          width: 1,
-                        ),
-                      ),
+                      decoration: _studyCardDecoration(theme, isDark),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.translate_rounded,
+                                size: 15,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                'Meaning',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
                           LocalizedPhraseText(
                             nativePhraseText,
                             languageCode: nativeLangCode,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
                               height: 1.35,
                             ),
                           ),
@@ -574,6 +579,11 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
                                   runSpacing: 2,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
+                                    Icon(
+                                      Icons.record_voice_over_outlined,
+                                      size: 14,
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.75),
+                                    ),
                                     Text(
                                       '${Language.defaultPronunciationSystemFor(targetLangCode)}:',
                                       style: theme.textTheme.labelSmall?.copyWith(
@@ -605,24 +615,23 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
                       const SizedBox(height: AppSpacing.lg),
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                          border: Border.all(
-                            color: theme.dividerColor,
-                            width: 1,
-                          ),
-                        ),
+                        decoration: _studyCardDecoration(theme, isDark),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
+                                Icon(
+                                  Icons.format_quote_rounded,
+                                  size: 16,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
                                 Expanded(
                                   child: Text(
                                     'Example',
                                     style: theme.textTheme.labelMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
+                                      color: theme.colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.4,
                                     ),
@@ -676,24 +685,27 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
                       const SizedBox(height: AppSpacing.lg),
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                          border: Border.all(
-                            color: theme.dividerColor,
-                            width: 1,
-                          ),
-                        ),
+                        decoration: _studyCardDecoration(theme, isDark),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Notes',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
-                              ),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.lightbulb_outline_rounded,
+                                  size: 16,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Text(
+                                  'Notes',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
@@ -797,6 +809,34 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
         userPhraseCtrl?.recordRecentView(phraseId);
       }
     });
+  }
+
+  BoxDecoration _studyCardDecoration(
+    ThemeData theme,
+    bool isDark, {
+    bool isHero = false,
+  }) {
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          theme.colorScheme.primaryContainer.withValues(
+            alpha: isHero ? (isDark ? 0.35 : 0.45) : (isDark ? 0.24 : 0.30),
+          ),
+          theme.colorScheme.surface,
+        ],
+        stops: const [0.0, 0.7],
+      ),
+      border: Border.all(
+        color: theme.colorScheme.primary.withValues(
+          alpha: isHero ? (isDark ? 0.25 : 0.18) : (isDark ? 0.20 : 0.14),
+        ),
+        width: 1,
+      ),
+      boxShadow: AppColors.cardShadow(isDark),
+    );
   }
 
   Widget _buildSpeechSpeedToggle(

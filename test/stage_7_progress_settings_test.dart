@@ -957,18 +957,24 @@ void main() {
 
       // Theme mode toggle updates settings & MaterialApp.themeMode
       await tester.scrollUntilVisible(find.text('Dark'), 200);
+      await tester.ensureVisible(find.text('Dark'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(settings.themeMode, ThemeMode.dark);
 
       // Reading preference toggle updates shared settings
       await tester.scrollUntilVisible(find.text('Recall Mode'), 200);
+      await tester.ensureVisible(find.text('Recall Mode'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Recall Mode'));
       await tester.pumpAndSettle();
       expect(settings.studyRecallMode, isTrue);
 
       // Open Privacy page
       await tester.scrollUntilVisible(find.text('Privacy'), 200);
+      await tester.ensureVisible(find.text('Privacy'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Privacy'));
       await tester.pumpAndSettle();
       expect(find.text(PrivacyCopy.introTitle), findsOneWidget);

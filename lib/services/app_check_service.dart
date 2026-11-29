@@ -15,13 +15,22 @@ class AppCheckService {
     defaultValue: '',
   );
 
-  /// Optional build-time opt-out for sideloaded / demo APKs when Firebase AI
-  /// Logic App Check enforcement is disabled in Firebase Console:
-  /// `--dart-define=DISABLE_APP_CHECK=true`
+  /// Build-time opt-in for Firebase App Check activation:
+  /// `--dart-define=ENABLE_APP_CHECK=true`
   ///
-  /// Skipping [FirebaseAppCheck.instance.activate] prevents `firebase_ai` from
-  /// attempting a local token exchange that fails on unregistered debug tokens
-  /// or non-Play-Store Play Integrity checks.
+  /// Defaults to `false` so local `flutter run` sessions and sideloaded builds
+  /// work out of the box when Firebase AI Logic App Check enforcement is not
+  /// enabled in Firebase Console. Calling [FirebaseAppCheck.instance.activate]
+  /// registers App Check on the Firebase app and causes `firebase_ai` to fail
+  /// with HTTP 403 on unregistered debug tokens or non-Play-Store Play
+  /// Integrity checks.
+  static const bool enableAppCheck = bool.fromEnvironment(
+    'ENABLE_APP_CHECK',
+    defaultValue: false,
+  );
+
+  /// Legacy build-time opt-out flag (`--dart-define=DISABLE_APP_CHECK=true`).
+  /// Kept for backwards compatibility; takes precedence over [enableAppCheck].
   static const bool disableAppCheck = bool.fromEnvironment(
     'DISABLE_APP_CHECK',
     defaultValue: false,
@@ -50,13 +59,18 @@ class AppCheckService {
     return true;
   }
 
-  /// Activates Firebase App Check using debug providers in debug builds and
-  /// recommended platform providers in release builds.
+  /// Activates Firebase App Check when explicitly enabled via
+  /// `--dart-define=ENABLE_APP_CHECK=true` (and not disabled via
+  /// `DISABLE_APP_CHECK=true`).
+  ///
+  /// When App Check is not enabled, skips [FirebaseAppCheck.instance.activate]
+  /// so `firebase_ai` does not attempt a failing token exchange, and marks the
+  /// AI translator as available.
   ///
   /// Failures are non-fatal for the rest of the app; they only mark the AI
   /// translator as unavailable.
   static Future<bool> initialize() async {
-    if (disableAppCheck) {
+    if (disableAppCheck || !enableAppCheck) {
       _isTranslatorAvailable = true;
       return true;
     }

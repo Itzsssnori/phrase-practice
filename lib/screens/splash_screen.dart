@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../widgets/app_brand_logo.dart';
 import '../widgets/app_loading_indicator.dart';
 
 /// Initial loading / splash screen shown while Firebase Auth and app dependencies load.
@@ -16,59 +17,87 @@ class SplashScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Spacer(),
-              // Minimal, approachable logo mark
-              Container(
-                width: 76,
-                height: 76,
+      body: Stack(
+        children: [
+          // Soft atmospheric top-center glow dissolving into the app background
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkPrimaryContainer : AppColors.lightPrimaryContainer,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                    width: 1,
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.35),
+                    radius: 0.95,
+                    colors: [
+                      (isDark
+                              ? AppColors.darkPrimaryContainer
+                              : AppColors.lightPrimaryContainer)
+                          .withValues(alpha: isDark ? 0.45 : 0.72),
+                      theme.scaffoldBackgroundColor.withValues(alpha: 0.0),
+                    ],
                   ),
                 ),
-                child: Icon(
-                  Icons.auto_stories_rounded,
-                  size: 38,
-                  color: isDark ? AppColors.darkOnPrimaryContainer : AppColors.lightOnPrimaryContainer,
-                ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Phrase Practice',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? AppColors.darkText : AppColors.lightText,
-                  letterSpacing: -0.6,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Read, understand, and internalize phrases naturally in real context.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                  height: 1.45,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              const AppLoadingIndicator(),
-              const Spacer(),
-            ],
+            ),
           ),
-        ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                    vertical: AppSpacing.lg,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - (AppSpacing.lg * 2),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            const AppBrandLogo(
+                              size: 80,
+                              animatePulse: true,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            Text(
+                              'Phrase Practice',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? AppColors.darkText
+                                    : AppColors.lightText,
+                                letterSpacing: -0.6,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'Read, understand, and internalize phrases naturally in real context.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary,
+                                height: 1.45,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            const AppLoadingIndicator(showLogo: false),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -41,10 +41,192 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>phrase_practice</title>
+  <title>Phrase Practice</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --pp-bg: #F6F5FC;
+      --pp-card: #FFFFFF;
+      --pp-text: #1E1B2E;
+      --pp-text-secondary: #7D7896;
+      --pp-primary: #6D4AFF;
+      --pp-primary-container: #EDE8FF;
+      --pp-border: rgba(232, 228, 244, 0.75);
+      --pp-shadow: rgba(88, 70, 160, 0.14);
+      --pp-glow: rgba(179, 157, 255, 0.45);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --pp-bg: #0C0E14;
+        --pp-card: #141722;
+        --pp-text: #F3F4F8;
+        --pp-text-secondary: #A2A8BD;
+        --pp-primary: #9378FF;
+        --pp-primary-container: #241F44;
+        --pp-border: rgba(39, 44, 63, 0.85);
+        --pp-shadow: rgba(0, 0, 0, 0.42);
+        --pp-glow: rgba(91, 62, 232, 0.32);
+      }
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--pp-bg);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #pp-loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 34%, var(--pp-glow) 0%, transparent 62%), var(--pp-bg);
+      z-index: 9999;
+      transition: opacity 0.2s ease-out;
+    }
+
+    .pp-logo-wrap {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .pp-logo-pulse {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 1.2px solid var(--pp-primary);
+      animation: pp-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .pp-logo-pulse-2 {
+      animation-delay: 0.8s;
+    }
+
+    .pp-logo-pulse-3 {
+      animation-delay: 1.6s;
+    }
+
+    .pp-logo-box {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background-color: var(--pp-card);
+      border: 1px solid var(--pp-border);
+      box-shadow: 0 8px 28px 2px var(--pp-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--pp-primary);
+    }
+
+    .pp-title {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      color: var(--pp-text);
+      text-align: center;
+    }
+
+    .pp-subtitle {
+      margin: 0 0 28px 0;
+      max-width: 360px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--pp-text-secondary);
+      text-align: center;
+    }
+
+    .pp-progress-track {
+      width: 128px;
+      height: 3.5px;
+      border-radius: 999px;
+      background-color: var(--pp-primary-container);
+      overflow: hidden;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .pp-progress-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44%;
+      border-radius: 999px;
+      background-color: var(--pp-primary);
+      animation: pp-slide 1.3s ease-in-out infinite;
+    }
+
+    .pp-loading-text {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.25px;
+      color: var(--pp-text-secondary);
+    }
+
+    @keyframes pp-pulse {
+      0% {
+        transform: scale(1);
+        opacity: 0.34;
+      }
+      100% {
+        transform: scale(1.62);
+        opacity: 0;
+      }
+    }
+
+    @keyframes pp-slide {
+      0% {
+        left: -44%;
+      }
+      100% {
+        left: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
+  <div id="pp-loading-screen" aria-label="Loading Phrase Practice">
+    <div class="pp-logo-wrap">
+      <div class="pp-logo-pulse"></div>
+      <div class="pp-logo-pulse pp-logo-pulse-2"></div>
+      <div class="pp-logo-pulse pp-logo-pulse-3"></div>
+      <div class="pp-logo-box">
+        <svg width="35" height="35" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 1l-1.26 2.75L15 5l2.74 1.26L19 9l1.25-2.74L23 5l-2.75-1.25L19 1zm-10 3C6.5 4 4.19 5.01 2.56 6.64 2.21 7 2 7.5 2 8.03v9.75c0 1.24 1.15 2.13 2.36 1.85C5.81 19.29 7.38 19 9 19c1.95 0 3.74.46 5.25 1.28.44.24.94.24 1.38 0C17.14 19.46 18.93 19 20.88 19c1.19 0 2.12-.95 2.12-2.14V9.5c0-.83-.67-1.5-1.5-1.5S20 8.67 20 9.5v6.68c-.68-.11-1.39-.18-2.12-.18-1.95 0-3.79.48-5.38 1.34V7.31C11.35 6.48 10.22 6 9 6c-1.8 0-3.48.58-4.85 1.56V8.03c1.38-.98 3.05-1.53 4.85-1.53 1.48 0 2.86.44 4 1.19V6.19C11.79 4.82 10.46 4 9 4z"/>
+        </svg>
+      </div>
+    </div>
+    <h1 class="pp-title">Phrase Practice</h1>
+    <p class="pp-subtitle">Read, understand, and internalize phrases naturally in real context.</p>
+    <div class="pp-progress-track">
+      <div class="pp-progress-bar"></div>
+    </div>
+    <p class="pp-loading-text">Loading...</p>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('pp-loading-screen');
+      if (el) {
+        el.remove();
+      }
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

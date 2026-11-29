@@ -11,9 +11,9 @@ class AppSpacing {
   static const double xxl = 32.0;
 
   // Corner radii
-  static const double radiusInput = 12.0;
-  static const double radiusCard = 16.0;
-  static const double radiusButton = 16.0;
+  static const double radiusInput = 16.0;
+  static const double radiusCard = 20.0;
+  static const double radiusButton = 24.0;
 
   // Touch targets and icon sizing
   static const double minTouchTarget = 48.0;

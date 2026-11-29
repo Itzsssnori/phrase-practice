@@ -28,10 +28,20 @@ class AppScaffoldShell extends StatelessWidget {
           color: theme.navigationBarTheme.backgroundColor ?? theme.colorScheme.surface,
           border: Border(
             top: BorderSide(
-              color: theme.dividerColor,
+              color: theme.dividerColor.withValues(alpha: 0.5),
               width: 1,
             ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: (theme.brightness == Brightness.dark
+                      ? Colors.black
+                      : theme.colorScheme.primary)
+                  .withValues(alpha: theme.brightness == Brightness.dark ? 0.25 : 0.05),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
+            ),
+          ],
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,

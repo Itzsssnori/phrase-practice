@@ -590,16 +590,47 @@ void main() {
       );
     });
 
-    testWidgets('QuizSetupScreen renders setup choices, categories, and question counts', (tester) async {
+    testWidgets('QuizSetupScreen renders step-by-step setup choices, categories, and question counts', (tester) async {
       await tester.pumpWidget(buildTestApp(child: const QuizSetupScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Recall Practice'), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
       expect(find.text('5 questions'), findsOneWidget);
+      expect(find.text('Begin Practice Session'), findsOneWidget);
+
+      // Open Step 1 dropdown sheet and select 10 questions
+      await tester.tap(find.text('5 questions'));
+      await tester.pumpAndSettle();
       expect(find.text('10 questions'), findsOneWidget);
       expect(find.text('20 questions'), findsOneWidget);
-      expect(find.text('Native to Target'), findsOneWidget);
-      expect(find.text('Begin Practice Session'), findsOneWidget);
+      await tester.tap(find.text('10 questions'));
+      await tester.pumpAndSettle();
+      expect(find.text('10 Qs'), findsOneWidget);
+
+      // Advance to Step 2: Topic Focus
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.text('All Topics (Mixed)'), findsOneWidget);
+
+      // Advance to Step 3: Drill Direction
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+
+      // Open Step 3 dropdown sheet and verify direction options
+      await tester.tap(find.text('Native to Target').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Target to Native'), findsOneWidget);
+      expect(find.text('Mixed'), findsOneWidget);
+      await tester.tap(find.text('Mixed'));
+      await tester.pumpAndSettle();
+
+      // Go back to Step 2
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3'), findsOneWidget);
     });
 
     testWidgets('QuizSetupScreen disables start button when topic has fewer than 4 phrases', (tester) async {

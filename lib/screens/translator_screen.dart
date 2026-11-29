@@ -15,8 +15,6 @@ import '../widgets/app_primary_button.dart';
 import '../widgets/app_secondary_button.dart';
 import '../widgets/app_settings_scope.dart';
 import '../widgets/app_translator_scope.dart';
-import '../widgets/language_chip.dart';
-import '../widgets/language_picker_bottom_sheet.dart';
 import '../widgets/require_sign_in.dart';
 import '../widgets/translation_result_card.dart';
 
@@ -170,7 +168,6 @@ class _TranslatorScreenState extends State<TranslatorScreen> {
     final translatorCtrl = AppTranslatorScope.of(context);
 
     final sourceLang = _resolveLanguage(settings.nativeLanguageCode);
-    final targetLang = _resolveLanguage(settings.targetLanguageCode);
 
     // Lazy-load history once for signed-in users so history-first lookup works
     if (auth.isSignedIn && auth.user != null && _requestedHistoryUid != auth.user!.uid) {
@@ -205,7 +202,6 @@ class _TranslatorScreenState extends State<TranslatorScreen> {
           secondaryText: secondaryText,
           borderColor: borderColor,
           sourceLang: sourceLang,
-          targetLang: targetLang,
         ),
       ),
     );
@@ -219,7 +215,6 @@ class _TranslatorScreenState extends State<TranslatorScreen> {
     required Color secondaryText,
     required Color borderColor,
     required Language sourceLang,
-    required Language targetLang,
   }) {
     final auth = AppAuthScope.of(context);
     final translatorCtrl = AppTranslatorScope.of(context);
@@ -398,14 +393,6 @@ class _TranslatorScreenState extends State<TranslatorScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
-
-          // Language Pair Chip
-          LanguagePairChip(
-            nativeLanguage: sourceLang,
-            targetLanguage: targetLang,
-            onTap: () => LanguagePickerBottomSheet.showPairPicker(context),
-          ),
-          const SizedBox(height: AppSpacing.lg),
 
           // Multiline input with 200-char counter
           Semantics(
