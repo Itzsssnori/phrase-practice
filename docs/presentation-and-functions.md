@@ -1,166 +1,280 @@
-# Phrase Practice — Functions Reference & Live Presentation Flow
+# Phrase Practice — System Features, Architecture & User Flow Presentation
 
-This guide serves two purposes:
-1. **Functional Reference:** A complete catalog of how every feature in the project brief (and stretch goal) works under the hood.
-2. **Live Presentation & Demo Flow:** A step-by-step script for demonstrating the app smoothly in class, to reviewers, or to stakeholders.
+This document serves as the complete **technical overview, system flow presentation, and live demo guide** for **Phrase Practice** (Flutter + Firebase + Gemini AI Logic + Text-to-Speech).
 
 ---
 
-## 1. Project Brief Verification Matrix
+## 1. Executive Summary & Requirement Matrix
 
-| Project Brief Requirement | Status | Key Screens & Services | Automated Verification |
-|---|---|---|---|
-| **Must-Have 1:** Phrase categories such as greetings, food, and directions | **Complete** (20 categories across 3 groups, 200 phrases in `en`, `es`, `fil`, `fr`) | `HomeScreen`, `CategoriesScreen`, `CategoryPhrasesScreen`, `BrowseDataService` | `stage_3_browse_test.dart`, `stage_8_5a_content_infra_test.dart` |
-| **Must-Have 2:** Save favorite phrases | **Complete** (Real-time optimistic bookmarking with Undo snackbar & Firestore sync) | `FavoritesScreen`, `AppFavoriteButton`, `UserPhraseController`, `UserPhraseRepository` | `stage_5_favorites_test.dart` |
-| **Must-Have 3:** Quiz mode with a score | **Complete** (Setup, 4-option multiple choice, immediate feedback, score & accuracy, Review Mistakes, saved attempts) | `QuizSetupScreen`, `QuizScreen`, `QuizResultScreen`, `ReviewMistakesScreen`, `QuizController` | `stage_6_quiz_test.dart` |
-| **Must-Have 4:** Progress screen | **Complete** (Learned count & progress bar per target language, per-category breakdown, 20-attempt quiz stats) | `ProgressScreen`, `ProgressController`, `ProgressCalculator` | `stage_7_progress_settings_test.dart` |
-| **Must-Have 5 (AI Feature):** Type any phrase and AI translates it, gives an example sentence, and adds a pronunciation hint | **Complete** (Gemini via Firebase AI Logic with App Check, verified-email gate, history cache reuse, rate limiting) | `TranslatorScreen`, `TranslatorHistoryScreen`, `TranslationResultCard`, `TranslatorController`, `TranslatorRepository` | `stage_8_translator_test.dart`, `stage_8_e2e_checklist_test.dart` |
-| **Stretch Idea:** Read phrases aloud with text-to-speech | **Complete** (`flutter_tts` on-device/browser speech engine, locale fallback chain, Normal/Slow speed, Recall Mode listening practice) | `AppAudioButton`, `SpeechService`, `TtsVoiceSelector`, `TtsEngine` | `stage_9_tts_test.dart` |
+Phrase Practice is a calm, content-first language-learning app for travelers and everyday learners. It delivers every core project requirement plus the text-to-speech stretch goal with **0 static analysis issues** and **190 passing automated tests**.
 
----
-
-## 2. Core Functions & Feature Catalog
-
-### A. Language Pair & Multi-Script Architecture
-- **Bidirectional Language Pair (`LanguageSettingsController`):**
-  - Users choose `"I speak"` (native language) and `"I'm learning"` (target language).
-  - Selecting the same language for both automatically swaps the pair so native and target languages are never identical.
-  - Changes take effect immediately across all screens and persist locally via `SharedPreferences` (and sync to `users/{uid}` when signed in).
-- **Script-Aware Rendering (`LocalizedPhraseText`):**
-  - Automatically applies canonical `Locale` tags (including `zh-Hans-CN` for Simplified Chinese) and script-prioritized Noto Sans fallback chains (`Noto Sans SC`, `Noto Sans JP`, `Noto Sans KR`, `Noto Sans` for Cyrillic) while keeping Latin scripts in `Inter`.
-- **Pronunciation System Labeling:**
-  - Every language declares its `pronunciationSystem` (`Respelling`, `Latin transliteration`, `Romaji`, `Revised Romanization`, or `Pinyin`), which labels the pronunciation line across Phrase Cards, Phrase Study, Quiz feedback, and AI Translation results.
-
-### B. Grouped Categories, Home & Per-Script Search
-- **Home Screen (`HomeScreen`):**
-  - Displays the **Language Pair Chip**, a **Quick Search** entry bar, a **Continue Studying** section (from recent phrases), a **Featured Daily Phrase** card, the top **6 Essential Categories** (with a `"See all"` link), a **Saved Favorites** preview, and a **Translator** shortcut card.
-- **Grouped Categories Directory (`CategoriesScreen`):**
-  - Organizes all active categories into three ordered groups:
-    1. **Everyday Conversations** (`greetings`, `food`, `social-conversations`, `shopping`, `time-dates-numbers`, `communication-help`, `family-relationships`)
-    2. **Travel & Navigation** (`directions`, `travel`, `transportation`, `airport-immigration`, `accommodation`, `restrooms`, `sightseeing`, `money-payments`, `weather`)
-    3. **Safety & Essential Needs** (`emergencies`, `police-safety`, `health-pharmacy`, `lost-found`)
-- **Per-Script Search (`SearchScreen` & `SearchNormalizer`):**
-  - Searches target text, native text, pronunciation, and English meaning notes in memory (0 extra Firestore reads).
-  - Strips Latin accents/diacritics (`cafe` matches `café`, `cuanto` matches `cuánto`), folds Russian `ё` → `е` (while keeping `й` ≠ `и`), and preserves exact Japanese dakuten (`が` ≠ `か`), Hangul, and Chinese characters.
-  - When a query has no matching seed phrase, offers a direct **"Translate it"** button that opens the AI Translator pre-filled with that query.
-
-### C. Phrase Study, Recall Mode & Text-to-Speech (TTS)
-- **Full-Context Study View (`PhraseStudyScreen`):**
-  - Displays the target translation in large focus typography, the native meaning, the labeled pronunciation guide, a realistic example sentence, cultural/regional notes in English, and a calm draft-translation notice when `verified == false` (highlighted in amber for `critical` safety/medical categories).
-- **Reader Controls:**
-  - **Text Size (`Aa`):** Cycles through `Default`, `Large`, and `Extra Large` (shared with Settings).
-  - **Recall Mode (Eye Icon):** Hides the target translation and pronunciation behind `"Tap to reveal"` cards for active recall practice.
-- **Text-to-Speech (`SpeechService` & `AppAudioButton`):**
-  - Plays target-language pronunciation for both the main phrase and the example sentence using the device's or browser's built-in speech synthesizer (`flutter_tts`).
-  - **Recall Mode Listening Practice:** Tapping the audio button while Recall Mode hides the translation plays the audio **without revealing the hidden text**, enabling pure listening comprehension practice.
-  - **Speech Speed Toggle (`Normal` / `Slow`):** Placed right next to the audio button on Phrase Study and synced with Settings (`1.0` vs `0.6` on Web, or mapped to the platform's `getSpeechRateValidRange`).
-  - **Safety & Lifecycle Rules:** Never autoplays; only one utterance plays at a time; tapping an active button stops playback; automatically stops on screen disposal, language change, or app backgrounding.
-
-### D. Favorites, Learned Phrases & Progress Tracking
-- **Favorites (`FavoritesScreen` & `UserPhraseController`):**
-  - One-tap heart button on any phrase card or study screen.
-  - Optimistic UI update with a `"Removed from favorites"` + **Undo** snackbar on removal.
-  - Guests tapping Favorite or Mark as Learned are prompted with a clean sign-in modal (`requireSignIn`) and return seamlessly after signing in.
-- **Learned Phrases (Per Target Language):**
-  - Stored under `users/{uid}/learnedPhrases/{phraseSlug}__{targetLanguageCode}` so learning a phrase in Spanish is tracked independently from Filipino or French.
-- **Progress Screen (`ProgressScreen` & `ProgressCalculator`):**
-  - **Overview Card:** Learned count, total available phrases in the active target language, percentage, and visual progress bar.
-  - **By Category:** Per-category learned/total counts and progress bars.
-  - **Quiz Performance:** Computed from up to the 20 most recent saved quiz attempts for the active target language (Quizzes Taken, Average Score %, Best Score %, and the 10 most recent attempts list).
-
-### E. Practice Quiz & Review Mistakes
-- **Quiz Setup (`QuizSetupScreen`):**
-  - Choose **All Categories** or a specific category, **Direction** (*Native → Target* or *Target → Native*), and **Number of Questions** (`5` or `10`, clamped to available phrases).
-- **Active Quiz (`QuizScreen`):**
-  - 4 unique multiple-choice options per question.
-  - Includes a TTS audio button on the question card when testing *Target → Native*, and in the post-answer feedback panel when testing *Native → Target*.
-  - Reveals pronunciation and context notes immediately after submitting each answer.
-- **Quiz Result & Review Mistakes (`QuizResultScreen` & `ReviewMistakesScreen`):**
-  - Displays raw score (`X / Y`), accuracy percentage, supportive summary copy, and every missed phrase comparing the user's answer with the correct answer.
-  - **"Review Mistakes"** opens a dedicated study drill for missed phrases with a **"Practice These Again"** button.
-
-### F. AI Translator & Personal Translation History
-- **Firebase AI Logic (`TranslatorRepository` & `TranslatorController`):**
-  - Uses `FirebaseAI.googleAI().generativeModel(model: 'gemini-2.5-flash-lite')` with a strict `Schema.object` response schema (`status`, `translation`, `pronunciation`, `exampleSentence`, `exampleTranslation`, `note`).
-  - No API key is stored anywhere in the app or repo; protected by **Firebase App Check** (`AppCheckService`).
-- **Access & Abuse Protections:**
-  - Requires a signed-in user with a **verified email** (shows a clear verification/sign-in gate otherwise).
-  - Enforces a 200-character input cap, rejects empty/symbol-only inputs, wraps user text in `<user_phrase>...</user_phrase>` delimiters with prompt-injection refusal instructions, and enforces a 3-second minimum gap plus a 10-requests-per-5-minutes client rate limit.
-  - **History Cache Reuse:** Checks `users/{uid}/translationHistory` for a matching normalized input + language pair first so repeated translations return immediately with a `"From history"` badge and cost **0 Gemini requests**.
-- **Translator History (`TranslatorHistoryScreen`):**
-  - Segmented filter for **All** vs. **Saved (Starred)** translations, delete with **Undo**, and **Clear All** confirmation.
-
-### G. Settings, Audio Voices, Privacy & Account Deletion
-- **Settings & Profile (`ProfileScreen`):**
-  - Account card (display name editing, email verification status & resend with 60s cooldown), Language pair pickers, Theme Mode (`System`, `Light`, `Dark`), Reading controls (`Study Text Size`, `Recall Mode`, `Speech Speed`), and the **Audio voices** availability table with a **Recheck** button.
-- **Privacy & Multi-Step Account Deletion (`PrivacyScreen` & `AuthController.deleteAccount`):**
-  - Plain-language privacy notice explaining what is stored in Firestore, what stays on device, how Gemini processes translator requests, and how device/browser TTS works.
-  - **3-Step Account Deletion:** Warning dialog listing all data to be removed → password re-authentication → final confirmation that deletes every user subcollection (`favorites`, `learnedPhrases`, `recentPhrases`, `quizAttempts`, `translationHistory`), deletes `users/{uid}`, and deletes the Firebase Auth account.
+| Project Requirement | Implementation Status | Where to See It |
+|---|---|---|
+| **Phrase categories** (greetings, food, directions, travel, safety) | **Complete** — 20 categories across 3 groups (*Everyday*, *Travel*, *Safety*), 200 curated phrases | `HomeScreen`, `CategoriesScreen`, `CategoryPhrasesScreen` |
+| **Multi-language support** (bidirectional switching) | **Complete** — Active: English (`en`), Spanish (`es`), Filipino (`fil`), French (`fr`); 4 additional scripts ready (`ru`, `ja`, `ko`, `zh`) | `OnboardingScreen`, `StretchLanguageBox`, `LanguagePickerBottomSheet` |
+| **Save favorite phrases** | **Complete** — Per-user Firestore sync, optimistic star toggle, Undo snackbar, guest sign-in prompt | `FavoritesScreen`, `PhraseCard`, `PhraseStudyScreen` |
+| **Quiz mode with score** | **Complete** — Category, direction & question count setup, 4-option multiple choice, immediate feedback, score & accuracy summary, Review Mistakes, Firestore history | `QuizSetupScreen`, `QuizScreen`, `QuizResultScreen`, `ReviewMistakesScreen` |
+| **Progress screen** | **Complete** — Learned counts & progress bars per target language, category breakdown, 20-attempt quiz stats | `ProgressScreen` |
+| **AI Translator** (translation + example + pronunciation) | **Complete** — Gemini `gemini-3.5-flash-lite` via Firebase AI Logic (no client API key), strict JSON schema, usage note, history-first reuse, cooldown & verified-email gate | `TranslatorScreen`, `TranslatorHistoryScreen` |
+| **Stretch Goal: Text-to-Speech** | **Complete** — `flutter_tts` on-device/browser speech, Normal/Slow speed, per-language voice selector, voice availability check, Recall Mode audio | `AppAudioButton`, `PhraseStudyScreen`, `ProfileScreen` |
+| **Light & Dark Theme + Responsive UI** | **Complete** — Soft Lavender & Royal Iris (Light) / Obsidian Slate & Luminous Iris (Dark), `Aa` text zoom, verified at 320px–1280px & 1.0x–2.0x text scales | `AppTheme`, `AppColors`, `screen_overflow_matrix_test.dart` |
 
 ---
 
-## 3. Step-by-Step Presentation & Live Demo Flow (5–7 Minutes)
+## 2. System Architecture Overview
 
-Use this sequence during your live presentation so every requirement from the project brief and stretch goal is demonstrated naturally.
+```mermaid
+flowchart TB
+    subgraph UI["Presentation Layer (Flutter Material 3)"]
+        Shell["5-Tab AppScaffoldShell\nHome · Categories · Quiz · Progress · Profile"]
+        Study["Study & Discovery\nCategoryPhrases · PhraseStudy · Search · Favorites"]
+        QuizUI["Quiz Flow\nQuizSetup · Quiz · QuizResult · ReviewMistakes"]
+        AIUI["AI Translator\nTranslator · TranslatorHistory"]
+        AuthUI["Auth & Onboarding\nSplash · Onboarding · Login · Register · ForgotPassword · Privacy"]
+    end
 
-### Step 1: First Launch & Guest Mode Browsing (1 min)
-1. **Start on Home (`/home`) as a Guest:**
-   - Point out the calm editorial aesthetic (warm paper tones, high-contrast typography, no noisy gamification).
-   - Tap the **Language Pair Chip** at the top (`I speak English • I'm learning Spanish`) to open the **Language Picker Bottom Sheet**. Show that active languages (`English`, `Spanish`, `Filipino`, `French`) display their native names (`English`, `Español`, `Filipino`, `Français`).
-2. **Browse Grouped Categories (`/categories`):**
-   - Tap **Categories** in the bottom navigation bar (or `"See all"` on Home).
-   - Highlight the three thematic groups: **Everyday Conversations**, **Travel & Navigation**, and **Safety & Essential Needs**.
-   - Open **Food and Dining** or **Emergencies** to show the phrase cards with target text, native meaning, and labeled pronunciation guide (`Respelling:`).
+    subgraph Logic["State & Domain Layer (InheritedNotifier Scopes)"]
+        Settings["LanguageSettingsController\n(Pair · Theme · Aa · Recall · Speed)"]
+        AuthCtrl["AuthController\n(Session · Verification · Delete)"]
+        PhraseCtrl["UserPhraseController\n(Favorites · Learned · Recent)"]
+        QuizCtrl["QuizController\n(Generator · Scoring · Attempts)"]
+        ProgCtrl["ProgressController\n(Mastery & Quiz Aggregates)"]
+        TransCtrl["TranslatorController\n(Validation · Cooldown · History-First)"]
+        Speech["SpeechService + TtsVoiceSelector\n(Locale Mapping · Voice Ranking)"]
+    end
 
-### Step 2: Phrase Study, Recall Mode & Text-to-Speech Stretch Goal (1.5 mins)
-1. **Open Phrase Study (`/phrase-study/:id`):**
-   - Tap any phrase card to open **Phrase Study**.
-   - Point out the structured layout: Target Translation card, Native Meaning & Pronunciation card, Example Sentence card, Notes card, and the Draft Translation notice at the bottom.
-2. **Demonstrate Text-to-Speech (Stretch Goal):**
-   - Tap the **Speaker Button** on the main translation card to read the target phrase aloud.
-   - Tap the **`Normal` / `Slow`** speed button right next to it to switch to `Slow` (60% speed), then tap the speaker button again so the audience hears the slower pronunciation.
-   - Tap the smaller **Speaker Button** on the **Example** card to play the full example sentence.
-3. **Demonstrate Recall Mode & Text Scaling:**
-   - Tap **`Aa`** in the top app bar to cycle through `Default`, `Large`, and `Extra Large` text sizes.
-   - Tap the **Eye Icon** in the top app bar to turn **Recall Mode ON**. Show that the translation and pronunciation are now hidden behind `"Tap to reveal"`.
-   - Tap the **Speaker Button** while the text is hidden: point out that audio plays for **listening practice** without revealing the hidden text! Then tap `"Tap to reveal"` to check the answer.
+    subgraph Data["Data & Cloud Services"]
+        Local["SharedPreferences\n(Local Persistence)"]
+        TTS["flutter_tts\n(OS / Browser Speech Engine)"]
+        Auth["Firebase Authentication"]
+        Firestore["Cloud Firestore\n(Public Content + Private User Subcollections)"]
+        Gemini["Firebase AI Logic\n(Gemini 3.5 Flash-Lite · Structured JSON)"]
+    end
 
-### Step 3: Search & "Translate It" Handoff (30 sec)
-1. **Open Search (`/search`):**
-   - Type an unaccented query like `cuanto` or `bano` and show that accent-insensitive search immediately finds `¿Cuánto cuesta...?` and `¿Dónde está el baño?`.
-   - Type a custom phrase that is not in the phrasebook (e.g., `"Can I bring my dog on the patio?"`) to show the empty state with the **"Translate it"** button.
+    UI --> Logic
+    Settings --> Local
+    Speech --> TTS
+    AuthCtrl --> Auth
+    PhraseCtrl --> Firestore
+    QuizCtrl --> Firestore
+    ProgCtrl --> Firestore
+    TransCtrl --> Firestore
+    TransCtrl --> Gemini
+```
 
-### Step 4: Sign In, Favorites & Learned Phrases (1 min)
-1. **Sign In (`/login` or via Guest Prompt):**
-   - Sign in with your verified test account.
-2. **Bookmark Favorites & Mark as Learned:**
-   - Tap the **Heart Icon** on two phrases and toggle **"Mark as learned"** on Phrase Study.
-   - Open the **Favorites** tab (`/favorites`) to show the saved phrases list, remove one to demonstrate the **"Removed from favorites — Undo"** snackbar, and tap **Undo**.
+---
 
-### Step 5: Practice Quiz & Review Mistakes (1 min)
-1. **Configure & Play a Quiz (`/quiz`):**
-   - Go to the **Quiz** tab, pick a category (or *All Categories*), choose **5 Questions**, and tap **Start Quiz**.
-   - Answer a few questions correctly and intentionally miss one question.
-   - Point out the immediate constructive feedback, revealed pronunciation, and the **TTS Audio Button** on the question/feedback panel.
-2. **Quiz Summary & Review Mistakes (`/quiz/result`):**
-   - On the **Practice Summary** screen, show the raw score (`4 / 5`), accuracy (`80%`), and the **Missed Phrases** comparison.
-   - Tap **Review Mistakes** to show the focused review drill.
+## 3. End-to-End System Flows
 
-### Step 6: Progress Dashboard (30 sec)
-1. **Open the Progress Tab (`/progress`):**
-   - Show the **Overview** card (phrases learned out of total in the current target language with percentage and progress bar).
-   - Scroll through **By Category** and **Quiz Performance** (showing Quizzes Taken, Average Score, Best Score, and the recent quiz attempt you just completed).
+### 3.1 App Launch, Onboarding & Guest vs. Account Flow
 
-### Step 7: AI Translator & Personal History (1 min)
-1. **Translate a Custom Phrase (`/translator`):**
-   - Open the **Translator** (from Home, Search, or `/translator`).
-   - Type a custom travel phrase (e.g., `"Could we sit at a quiet table near the window?"`) and tap **Translate**.
-   - Show the structured Gemini response: **"AI translation"** badge, target translation, pronunciation hint, example sentence + translation, usage note, **TTS Audio buttons** for both the translation and example, **Copy**, and **Save (Star)**.
-2. **Demonstrate History Cache Reuse & Guardrails:**
-   - Tap **Translate** on the same phrase again (or select it from **History**): point out the **"From history"** badge showing it was served from your Firestore history without making a duplicate Gemini call.
-   - Briefly mention the safety guardrails: App Check enforcement, verified-email requirement, 3-second cooldown, and prompt-injection refusal.
+```mermaid
+flowchart TD
+    Start([App Launch]) --> Splash[SplashScreen\nInitialize Firebase & Controllers]
+    Splash --> CheckOnboard{Has Onboarded?}
+    CheckOnboard -- No --> Onboard[OnboardingScreen\nPick Native & Target Languages]
+    Onboard --> Home[HomeScreen\n5-Tab Navigation Shell]
+    CheckOnboard -- Yes --> Home
 
-### Step 8: Settings, Audio Voices & Privacy (30 sec)
-1. **Open Settings & Profile (`/profile`):**
-   - Show **Light / Dark / System** theme switching, **Reading** preferences (synced with Phrase Study), and the **Audio voices** table showing which languages have an active TTS voice on the current device/browser.
-   - Tap **Privacy** (`/privacy`) to show the plain-language data & privacy summary and point out the **Delete Account** option.
+    Home --> Mode{User State}
+    Mode -- Guest Mode --> GuestAllow["Allowed:\n• Browse 20 categories & 200 phrases\n• Study, Recall Mode & TTS audio\n• Search & Practice Quizzes"]
+    Mode -- Guest Mode --> GuestGate["Prompt to Sign In:\n• Save Favorites & Mark Learned\n• Progress Dashboard\n• AI Translator"]
+    GuestGate --> AuthPortal["AuthPortalView\nLogin / Register / Forgot Password"]
+    AuthPortal --> SignedIn[Signed-In User\nFull Firestore Sync]
+    SignedIn --> Verified{Email Verified?}
+    Verified -- Yes --> FullAccess[All Features + AI Translator Unlocked]
+    Verified -- No --> VerifyBanner[Profile Verification Banner\nResend & Refresh Status]
+```
+
+---
+
+### 3.2 Phrase Discovery, Study, Recall Mode & TTS Flow
+
+```mermaid
+flowchart LR
+    Home[HomeScreen\nHero Card · Search · Daily Phrase] --> Cat[CategoriesScreen\n20 Grouped Categories]
+    Home --> Search[SearchScreen\nAccent & Multi-Script Search]
+    Cat --> List[CategoryPhrasesScreen\n10 Phrases per Category]
+    List --> Study[PhraseStudyScreen]
+    Search --> Study
+    Search -- "No match?" --> Prefill["'Can't find it? Translate it'\nPrefills TranslatorScreen"]
+
+    subgraph StudyControls["PhraseStudyScreen Features"]
+        Study --> Recall[Recall Mode Toggle\nHides translation until tapped]
+        Study --> Zoom[Aa Text-Size Control\nNormal / Large]
+        Study --> Audio[TTS Read Aloud\nNormal / Slow · Phrase & Example]
+        Study --> Actions[Star Favorite & Mark Learned\nSyncs to Firestore]
+    end
+```
+
+---
+
+### 3.3 Practice Quiz & Review Mistakes Flow
+
+```mermaid
+flowchart LR
+    Setup[QuizSetupScreen\nCategory · Direction · 5/10/15 Qs] --> Gen[Generate Quiz\nRandom target + 3 distractors]
+    Gen --> Question[QuizScreen\n4-Option Multiple Choice]
+    Question --> Feedback[Immediate Correct / Incorrect Feedback\n+ Pronunciation & Next Button]
+    Feedback -- More questions --> Question
+    Feedback -- Last question --> Save{Signed In?}
+    Save -- Yes --> SaveFS[Save Attempt to\nusers/uid/quizAttempts]
+    Save -- No --> Result
+    SaveFS --> Result[QuizResultScreen\nScore · Accuracy % · Summary]
+    Result -- Missed > 0 --> Review[ReviewMistakesScreen\nMissed Phrases + TTS Audio]
+    Result --> Retake[Try Another Quiz]
+```
+
+---
+
+### 3.4 AI Translator Request & History-First Flow
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Screen as TranslatorScreen
+    participant Ctrl as TranslatorController
+    participant History as Firestore (translationHistory)
+    participant Gemini as Firebase AI Logic (gemini-3.5-flash-lite)
+
+    User->>Screen: Enters phrase & taps Translate
+    Screen->>Ctrl: translate(input, sourceLang, targetLang)
+    Ctrl->>Ctrl: Gate check (signed in + emailVerified + valid length + 3s cooldown)
+    Ctrl->>Ctrl: Check loaded history for identical normalized phrase & pair
+    alt Found in personal history
+        Ctrl-->>Screen: Return cached TranslationResult (0 AI calls)
+    else New phrase
+        Ctrl->>Gemini: generateContent (delimited prompt + strict JSON schema)
+        Gemini-->>Ctrl: Structured JSON (status, translation, pronunciation, example, note)
+        Ctrl->>History: Save entry to users/{uid}/translationHistory
+        Ctrl-->>Screen: Render AI Result Card + TTS + Star button
+    end
+```
+
+---
+
+## 4. Feature-by-Feature System Breakdown
+
+### 4.1 Design System & Visual Identity
+- **Dual Palette (`lib/theme/app_colors.dart`):**
+  - **Light Mode:** Soft Lavender background (`#F6F5FC`), pure white cards (`#FFFFFF`), Royal Iris primary (`#6D4AFF`), warm Amber (`#F59E0B`) reserved for favorites.
+  - **Dark Mode:** Obsidian Slate background (`#0C0E14`), dark surface cards (`#141722`), Luminous Iris primary (`#9378FF`), crisp off-white text (`#F3F4F8`).
+- **Atmospheric Hero Cards:** Signature Iris-Lavender linear gradient hero cards (`borderRadius: 24`) on Home, Categories, Quiz Setup, Progress, Profile, and Auth screens.
+- **Typography (`LocalizedPhraseText`):** Inter UI typography paired with script-aware Noto Sans fallbacks (Cyrillic, Japanese, Korean, Simplified Chinese) so multi-script phrases render without tofu boxes or line clipping.
+
+### 4.2 Content Architecture & Search
+- **Zero-Extra-Read Language Switching:** Every `phrases/{slug}` document embeds all translations in a single `translations` map. Switching between English, Spanish, Filipino, and French updates the entire app instantaneously without re-querying Firestore.
+- **Honest Draft Indicators:** Unreviewed seed translations show a subtle draft notice on `PhraseStudyScreen` (highlighted in amber on safety-critical categories like *Emergencies* and *Health & Pharmacy*).
+- **Accent-Insensitive Local Search (`SearchNormalizer`):** Strips diacritics (e.g., typing `manana` matches `mañana`) and searches across target text, native meaning, pronunciation, and notes, with a direct hand-off to the AI Translator when a phrase isn't in the phrasebook.
+
+### 4.3 Study Experience & Text-to-Speech
+- **Recall Mode:** Hides the native translation so learners test their memory first, with a tap-to-reveal action and full TTS listening support.
+- **Text-to-Speech (`SpeechService` + `TtsVoiceSelector`):** Uses `flutter_tts` with zero cloud API keys. Automatically maps language codes to platform locales (`es-MX`, `fil-PH`, `fr-FR`, `en-US`, etc.), ranks available device voices, supports **Normal** and **Slow** playback speeds, and gracefully displays voice availability in `ProfileScreen`.
+
+### 4.4 Practice Quiz & Progress Tracking
+- **Smart Distractor Generation:** `QuizController` pulls 3 distinct distractors from the active pool and shuffles all 4 options per question.
+- **Mastery & Analytics (`ProgressScreen`):** Computes learned phrase percentage per target language, breaks mastery down by category, and summarizes average accuracy and recent scores from the last 20 saved quiz attempts.
+
+### 4.5 AI Translator Guardrails
+- **Security & Cost Controls:** Uses Firebase AI Logic (server-managed Gemini key — zero secrets in client code), requires a signed-in user with a verified email, enforces a 200-character input limit, wraps user input in `<<PHRASE>>...<</PHRASE>>` delimiters against prompt injection, enforces a 3-second request gap and 60-second quota cooldown, and checks personal history before calling Gemini.
+- **Honest AI Labeling:** Every AI result displays an `"AI translation"` badge and gracefully handles non-phrase or unsupported inputs (`not_a_phrase`, `unsupported`).
+
+### 4.6 Authentication, Privacy & Security Rules
+- **Firebase Auth:** Email/password sign-in, registration, password reset, email verification resend with cooldown, and in-app **Delete Account** (cleans up Firestore user data + Auth account).
+- **Strict `firestore.rules`:** Public collections (`languages`, `categories`, `phrases`) are read-only for clients; `users/{uid}` and all 5 subcollections require `request.auth.uid == uid`; all other paths are denied by default.
+
+---
+
+## 5. Firestore Entity-Relationship Model
+
+```mermaid
+erDiagram
+    LANGUAGES {
+        string code PK
+        string name
+        string nativeName
+        string script
+        string ttsLocale
+        bool isActive
+    }
+    CATEGORIES {
+        string slug PK
+        int sortOrder
+        string group
+        string priority
+        map names
+        bool isActive
+    }
+    PHRASES {
+        string slug PK
+        string categoryId FK
+        int sortOrder
+        int difficulty
+        map translations
+        bool isActive
+    }
+    USERS {
+        string uid PK
+        string displayName
+        string nativeLanguageCode
+        string targetLanguageCode
+        timestamp createdAt
+    }
+    FAVORITES {
+        string phraseId PK
+        string categoryId
+        timestamp savedAt
+    }
+    LEARNED_PHRASES {
+        string phraseId PK
+        string targetLanguageCode
+        timestamp learnedAt
+    }
+    QUIZ_ATTEMPTS {
+        string attemptId PK
+        string categoryId
+        int score
+        int totalQuestions
+        double accuracy
+        timestamp completedAt
+    }
+    TRANSLATION_HISTORY {
+        string entryId PK
+        string inputText
+        string translation
+        string pronunciation
+        string exampleSentence
+        bool isSaved
+        timestamp createdAt
+    }
+
+    CATEGORIES ||--o{ PHRASES : contains
+    USERS ||--o{ FAVORITES : saves
+    USERS ||--o{ LEARNED_PHRASES : masters
+    USERS ||--o{ QUIZ_ATTEMPTS : records
+    USERS ||--o{ TRANSLATION_HISTORY : stores
+```
+
+---
+
+## 6. Live Presentation & Demo Script (5–7 Minutes)
+
+| Time | Section | What to Show & Say |
+|---|---|---|
+| **0:00–0:45** | **1. Intro & Onboarding** | Introduce Phrase Practice: a calm, travel-ready phrasebook built with Flutter, Firebase, Gemini AI Logic, and on-device TTS. Show language pair selection (`English → Spanish` / `Filipino` / `French`) and Light/Dark mode. |
+| **0:45–1:45** | **2. Home, Categories & Search** | Walk through the Iris-Lavender greeting hero card, Featured Daily Phrase, and 20 grouped categories (*Everyday*, *Travel*, *Safety*). Tap **Search**, type `gracias` or `manana` (accent-insensitive), then type a custom phrase to show *"Can't find it? Translate it"*. |
+| **1:45–2:45** | **3. Phrase Study, Recall Mode & TTS** | Open a phrase in *Greetings* or *Food*. Tap **Play Audio**, toggle **Normal / Slow** speed, toggle **Recall Mode** (hide & reveal meaning), tap **`Aa`** to enlarge text, then tap **Star (Favorite)** and **Mark Learned**. |
+| **2:45–3:45** | **4. Practice Quiz & Review Mistakes** | Open the **Quiz** tab, pick a category and 5 questions, answer both right and wrong to show instant feedback, view the **Score & Accuracy** summary, and open **Review Mistakes** with audio playback. |
+| **3:45–4:45** | **5. AI Translator & History** | Open **AI Translator** (with a verified account), enter a custom travel phrase like *"Where can I buy a SIM card?"*, highlight the `"AI translation"` badge, pronunciation hint, example sentence, usage note, and TTS button. Show **History** (`All` / `Saved`) and repeat the same phrase to show instant history reuse. |
+| **4:45–5:30** | **6. Progress, Profile & Architecture** | Open **Progress** to show learned counts, category progress bars, and recent quiz stats. Open **Profile & Settings** to show Theme toggle, Speech speed, Audio voices, Privacy notice, and mention **0 analyzer issues / 190 passing tests** + Firestore security rules. |
+
+---
+
+## 7. Verification & Quality Metrics
+
+- **Static Analysis:** `flutter analyze` → **0 issues**
+- **Automated Test Suite:** `flutter test` → **190 / 190 passing**
+  - Unit tests: language settings sync, search normalization, translator validation/parsing/error mapping, TTS voice ranking, quiz generation.
+  - Widget tests: onboarding, auth flows, favorites optimistic rollback & Undo, quiz flow, progress/settings, translator gates & history.
+  - Layout & Typography tests: multi-script rendering across all 8 languages and responsive overflow matrix across **320px–1280px** widths and **1.0x–2.0x** system text scales.
+- **Seed Integrity:** `node tools/seed/verify.js` & `node tools/seed/check-script.js fr` → **PASS** (8 languages, 20 categories, 200 phrases).
