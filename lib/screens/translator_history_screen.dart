@@ -140,6 +140,7 @@ class _TranslatorHistoryScreenState extends State<TranslatorHistoryScreen> {
       SnackBar(
         content: const Text('Translation deleted.'),
         duration: const Duration(seconds: 4),
+        persist: false,
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () {
