@@ -178,4 +178,110 @@ When fixing a bug found during QA:
 |---|---|---|---|---|---|
 | Nori | Android APK / Web / FlutterFlow | A–J | | | |
 | Enzo | Android APK / Web / FlutterFlow | A–J | | | |
-| Charm | Android APK / Web / FlutterFlow | A–J | | | |
+| Charm | Android APK / Web / FlutterFlow | A, C–H (Sign Out & Email Verification blocked) | Fail | 2026-12-08 | 9 issues logged below (onboarding skipped, TTS persists on back, accent-insensitive search, guest gates & data leak, auth/login/signup/profile state, Favorites snackbar & Undo). |
+
+---
+
+## 7. Logged QA Issues — Charm (2026-12-08)
+
+### 1. First-time onboarding language selection skipped
+- **Title:** App skips native/target language selection on first launch
+- **Severity:** P1
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Guest
+- **Steps to Reproduce:**
+  1. Open the Phrase Practice app in FlutterFlow for the first time.
+  2. Observe the initial screen.
+- **Expected Result:** The app prompts the user to select their native and target languages.
+- **Actual Result:** The app goes straight to the Home page instead.
+
+### 2. Pronunciation audio keeps playing on back navigation
+- **Title:** TTS pronunciation audio does not stop when navigating back from a phrase
+- **Severity:** P1
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Guest
+- **Steps to Reproduce:**
+  1. Open a phrase and play the pronunciation audio.
+  2. Navigate back while the audio is still playing.
+- **Expected Result:** Audio stops cleanly upon navigating back.
+- **Actual Result:** Pronunciation audio keeps playing after navigating back.
+
+### 3. Accent-insensitive search not recognizing unaccented queries
+- **Title:** Search fails to match accented words when typed without accents
+- **Severity:** P1
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Guest
+- **Steps to Reproduce:**
+  1. Go to Search.
+  2. Search for `manana` instead of `mañana`.
+- **Expected Result:** Search matches `mañana` regardless of missing accent marks.
+- **Actual Result:** Search has trouble recognizing words without accents (e.g., `manana` does not match `mañana`).
+
+### 4. Guest Mode can access Favorites, Progress, and Translation History
+- **Title:** Guest Mode lacks sign-in gates on Favorites, Progress, and Translation History
+- **Severity:** P1
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Guest
+- **Steps to Reproduce:**
+  1. Use the app in Guest Mode (signed out).
+  2. Open **Favorites**, **Progress**, and **Translation History**.
+- **Expected Result:** Opening any of these sections as a guest shows a Sign-In prompt.
+- **Actual Result:** All three sections are accessible without being asked to sign in.
+
+### 5. Existing account login fails with incorrect credentials error
+- **Title:** Sign-in rejects valid credentials for existing account
+- **Severity:** P0
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Signed-Out / Login
+- **Steps to Reproduce:**
+  1. Open the Login screen.
+  2. Enter valid credentials for an existing account and tap **Sign In**.
+- **Expected Result:** User signs in and is routed to Home with an authenticated session.
+- **Actual Result:** Login fails with an "incorrect credentials" message even though the credentials are correct. *(Blocked testing of **Sign Out** and **Email Verification**.)*
+
+### 6. Create Account gives no UI feedback but registers the email
+- **Title:** Create Account appears unresponsive on submit while still registering the email
+- **Severity:** P0
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Signed-Out / Register
+- **Steps to Reproduce:**
+  1. Open the Register screen and enter a new Gmail address and valid password details.
+  2. Tap **Create Account**.
+  3. Attempt to submit again with the same Gmail address.
+- **Expected Result:** Account creation navigates forward or shows clear confirmation feedback.
+- **Actual Result:** Nothing appears to happen after clicking **Create Account**, but trying again reports that the email is already registered.
+
+### 7. Profile still displays "Guest Learner" after Sign-In redirect
+- **Title:** Profile shows "Guest Learner" after signing in and redirecting to Home
+- **Severity:** P0
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Signed-In (attempted)
+- **Steps to Reproduce:**
+  1. Click **Sign In** and get redirected to the Home page.
+  2. Open the **Profile** tab.
+- **Expected Result:** Profile displays the signed-in user's account details.
+- **Actual Result:** Profile still shows `"Guest Learner"`.
+
+### 8. Signed-in quiz attempts visible in Guest Mode Progress
+- **Title:** Signed-in users' quiz attempts leak into Guest Mode Progress
+- **Severity:** P1
+- **Platform:** FlutterFlow Run Mode
+- **Account Mode:** Guest
+- **Steps to Reproduce:**
+  1. Switch to or open the app in Guest Mode.
+  2. Navigate to **Progress**.
+- **Expected Result:** Guest Mode does not display quiz attempts belonging to signed-in users.
+- **Actual Result:** Quiz attempts from signed-in users are visible in Guest Mode under Progress.
+
+### 9. Favorites "Removed from favorites" message persists and Undo fails
+- **Title:** Unstarring a favorite leaves snackbar stuck and Undo fails to restore the phrase
+- **Severity:** P1
+- **Platform:** Android APK / Chrome Web
+- **Account Mode:** Signed-In (Verified)
+- **Steps to Reproduce:**
+  1. Open **Favorites** and unstar a phrase.
+  2. Observe the `"Removed from favorites"` message.
+  3. Click **Undo**.
+- **Expected Result:** The `"Removed from favorites"` message auto-dismisses after a short delay, and clicking **Undo** restores the phrase to Favorites.
+- **Actual Result:** The phrase is removed, but the `"Removed from favorites"` message stays on screen instead of disappearing automatically. Clicking **Undo** does not return the phrase to Favorites—instead, the phrase disappears completely along with the message.
+- **Note (FlutterFlow Run Mode):** Favorites works properly in FlutterFlow—unstarring removes the phrase and the confirmation message disappears automatically, though there is no **Undo** option in the message.
