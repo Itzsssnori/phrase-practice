@@ -127,7 +127,8 @@ lib/
 docs/
 ├── content-guidelines.md         # Per-language style, script, pronunciation & review workflow
 ├── data-model.md                 # Firestore collections, document shapes & indexes
-└── presentation-and-functions.md # Complete system features, Mermaid flow diagrams & live demo script
+├── presentation-and-functions.md # Complete system features, Mermaid flow diagrams & live demo script
+└── qa-and-workflow-guide.md      # Colleague QA checklist, bug report template & fix workflow
 tools/seed/                       # Idempotent Node.js seeder, validator & CSV review exporter/importer
 firestore.rules                   # Production Firestore security rules (owner-only user data, read-only content)
 firestore.indexes.json            # Composite Firestore indexes
