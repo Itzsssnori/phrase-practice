@@ -195,9 +195,15 @@ class _PhraseCardState extends State<PhraseCard> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: const Text('Removed from favorites'),
+                                        duration: const Duration(seconds: 4),
+                                        persist: false,
                                         action: SnackBarAction(
                                           label: 'Undo',
-                                          onPressed: () => userPhraseCtrl.toggleFavorite(widget.phrase.id),
+                                          onPressed: () {
+                                            if (!userPhraseCtrl.isFavorite(widget.phrase.id)) {
+                                              userPhraseCtrl.toggleFavorite(widget.phrase.id);
+                                            }
+                                          },
                                         ),
                                       ),
                                     );

@@ -240,24 +240,34 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             '/phrase-study/${phrase.id}?category=${phrase.categoryId}',
                           ),
                           onFavoriteToggle: (_) async {
-                            final res = await userPhraseCtrl.toggleFavorite(phrase.id);
-                            if (!context.mounted) return;
+                            final phraseId = phrase.id;
+                            final messenger = ScaffoldMessenger.of(this.context);
+                            final errorColor = Theme.of(this.context).colorScheme.error;
+                            final res = await userPhraseCtrl.toggleFavorite(phraseId);
+                            if (!mounted) return;
                             if (res.isError) {
-                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.hideCurrentSnackBar();
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text(res.errorMessageOrNull ?? 'Could not update favorite.'),
-                                  backgroundColor: Theme.of(context).colorScheme.error,
+                                  backgroundColor: errorColor,
+                                  duration: const Duration(seconds: 4),
                                 ),
                               );
-                            } else if (res.isSuccess) {
-                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                              ScaffoldMessenger.of(context).showSnackBar(
+                            } else if (res.isSuccess && res.dataOrNull == false) {
+                              messenger.hideCurrentSnackBar();
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: const Text('Removed from favorites'),
+                                  duration: const Duration(seconds: 4),
+                                  persist: false,
                                   action: SnackBarAction(
                                     label: 'Undo',
-                                    onPressed: () => userPhraseCtrl.toggleFavorite(phrase.id),
+                                    onPressed: () {
+                                      if (!userPhraseCtrl.isFavorite(phraseId)) {
+                                        userPhraseCtrl.toggleFavorite(phraseId);
+                                      }
+                                    },
                                   ),
                                 ),
                               );

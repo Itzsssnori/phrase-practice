@@ -975,9 +975,15 @@ class _PhraseStudyScreenState extends State<PhraseStudyScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Removed from favorites'),
+            duration: const Duration(seconds: 4),
+            persist: false,
             action: SnackBarAction(
               label: 'Undo',
-              onPressed: () => userPhraseCtrl.toggleFavorite(phraseId),
+              onPressed: () {
+                if (!userPhraseCtrl.isFavorite(phraseId)) {
+                  userPhraseCtrl.toggleFavorite(phraseId);
+                }
+              },
             ),
           ),
         );
