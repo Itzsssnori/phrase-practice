@@ -182,8 +182,8 @@ node seed.js
 
 ---
 
-## Team
+## Team — Three Musketeers
 
-- **Nori** — Project Lead, Data Foundation, AI Translator, Architecture & QA
-- **Enzo** — Browse, Search, Language Picker, Favorites, Text-to-Speech & UI Redesign
-- **Charm** — Authentication, Practice Quiz, Progress & Settings
+- **Norielle John Buhawe** — Data & AI Lead (Firebase, Firestore, AI Translator, Architecture & FlutterFlow CLI sync)
+- **Charmelle Lagare** — Design Lead (Light/Dark UI Redesign, Browse, Search, Language Picker, Favorites & Text-to-Speech)
+- **Enzo Machutes** — Auth, Quiz & QA Lead (Authentication, Practice Quiz, Progress, Settings & Team QA)

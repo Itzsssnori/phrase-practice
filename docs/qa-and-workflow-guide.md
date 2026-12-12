@@ -172,17 +172,17 @@ When fixing a bug found during QA:
 
 ---
 
-## 6. QA Sign-Off
+## 6. QA Sign-Off — Team Three Musketeers
 
 | Tester | Platform(s) Tested | Sections Completed | Result (Pass / Fail) | Date | Notes |
 |---|---|---|---|---|---|
-| Nori | Android APK / Web / FlutterFlow | A–J | | | |
-| Enzo | Android APK / Web / FlutterFlow | A–J | | | |
-| Charm | Android APK / Web / FlutterFlow | A, C–H (Sign Out & Email Verification blocked) | Fail | 2026-12-08 | 9 issues logged below (onboarding skipped, TTS persists on back, accent-insensitive search, guest gates & data leak, auth/login/signup/profile state, Favorites snackbar & Undo). |
+| Norielle John Buhawe | Android APK / Web / FlutterFlow | A–J | | | |
+| Charmelle Lagare | Android APK / Web / FlutterFlow | A–J | | | |
+| Enzo Machutes | Android APK / Web / FlutterFlow | A, C–H (Sign Out & Email Verification blocked) | Fail | 2026-12-08 | 9 issues logged below (onboarding skipped, TTS persists on back, accent-insensitive search, guest gates & data leak, auth/login/signup/profile state, Favorites snackbar & Undo). |
 
 ---
 
-## 7. Logged QA Issues — Charm (2026-12-08)
+## 7. Logged QA Issues — Enzo Machutes (2026-12-08)
 
 ### 1. First-time onboarding language selection skipped
 - **Title:** App skips native/target language selection on first launch
