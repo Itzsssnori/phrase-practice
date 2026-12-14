@@ -124,6 +124,41 @@ class TtsVoiceSelector {
     return candidate == normPattern;
   }
 
+  /// Scores a platform-reported voice by naturalness/quality keywords so that
+  /// Neural / Google / Natural / Network voices are preferred over robotic defaults.
+  /// Returns 0 for generic names so tie-breaking preserves original order.
+  static int voiceQualityScore(TtsVoice voice) {
+    final n = voice.name.toLowerCase();
+    int score = 0;
+    if (n.contains('neural') ||
+        n.contains('natural') ||
+        n.contains('wavenet') ||
+        n.contains('chirp') ||
+        n.contains('studio') ||
+        n.contains('online')) {
+      score += 50;
+    }
+    if (n.contains('google') ||
+        n.contains('enhanced') ||
+        n.contains('premium') ||
+        n.contains('network')) {
+      score += 35;
+    }
+    if (n.contains('microsoft') ||
+        n.contains('samantha') ||
+        n.contains('karen') ||
+        n.contains('paulina') ||
+        n.contains('monica') ||
+        n.contains('amelie') ||
+        n.contains('thomas')) {
+      score += 15;
+    }
+    if (n.contains('espeak') || n.contains('compact') || n.contains('robot')) {
+      score -= 40;
+    }
+    return score;
+  }
+
   /// Pure function that selects the best matching voice or locale for [languageCode]
   /// given platform-reported [voices], [availableLocales], and an optional
   /// [preferredLocales] override list.
@@ -140,14 +175,24 @@ class TtsVoiceSelector {
         preferredLocales ?? preferredLocalesFor(languageCode);
 
     for (final pattern in preferences) {
-      // 1. Check reported voices first for this priority pattern.
+      // 1. Check reported voices first for this priority pattern, picking the
+      // highest-quality natural/neural/Google voice when multiple match.
+      TtsVoice? bestVoice;
+      int bestScore = -9999;
       for (final voice in voices) {
         if (localeMatchesPattern(voice.locale, pattern)) {
-          return TtsVoiceMatch(
-            voice: voice,
-            locale: voice.locale,
-          );
+          final score = voiceQualityScore(voice);
+          if (bestVoice == null || score > bestScore) {
+            bestVoice = voice;
+            bestScore = score;
+          }
         }
+      }
+      if (bestVoice != null) {
+        return TtsVoiceMatch(
+          voice: bestVoice,
+          locale: bestVoice.locale,
+        );
       }
 
       // 2. Check reported language/locale strings for this priority pattern.
